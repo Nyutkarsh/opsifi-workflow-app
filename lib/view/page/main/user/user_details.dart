@@ -10,7 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:bkd_flutter/service/firebase_messaging_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../../utils/enums.dart';
 
 class UserDetailsScreen extends StatefulWidget {
@@ -34,7 +35,18 @@ class _UserDetailsScreenState extends State<UserDetailsScreen>
 //homeController
   logout() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (kIsWeb) {
+      print('🌐 Running on Web - Skipping FCM topic unsubscription');
+      return;
+    }
 
+    // Use the new Firebase messaging service
+    if (Globals.tenantId.isNotEmpty && Globals.userId.isNotEmpty) {
+      await FirebaseMessagingService().unsubscribeFromTopics(
+        tenantId: Globals.tenantId,
+        userId: Globals.userId,
+      );
+    }
     // Remove all authentication data
     await prefs.remove("loginData");
     await prefs.remove("token");

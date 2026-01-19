@@ -305,7 +305,7 @@ class _BroadcastListScreenState extends State<BroadcastListScreen> {
                           textAlignVertical: TextAlignVertical.center,
                           decoration: InputDecoration(
                               border: InputBorder.none,
-                              hintText: 'Search assign users...',
+                              hintText: 'Search by name/username',
                               hintStyle: TextStyle(
                                   height: 0.5,
                                   color:

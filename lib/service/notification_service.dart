@@ -61,30 +61,30 @@ class NotificationService {
   }
 
   onClickEvent(String type, action_id) {
-    switch (type) {
-      case "event":
-        eventScreenController.updateAutherotyList(action_id.toString());
-        eventScreenController.getEventDetails(action_id!);
-        Get.toNamed(AppRoutes.eventDetailScreen, arguments: action_id)
-            ?.then((onValue) {
-          eventScreenController.getEventList();
-        });
-        break;
-      case "issue":
-        issuesController.getIssuesDetail(action_id!);
-        Get.toNamed(AppRoutes.issueDetailScreen, arguments: action_id)
-            ?.then((onValue) {
-          issuesController.getIssuesList();
-        });
-        break;
-      case "task":
-        taskDetailController.getTaskDetailForNotification(action_id);
-        break;
-      case "notification":
-        Get.toNamed(AppRoutes.broadcastListScreenScreen);
-        break;
-      default:
-    }
+    // switch (type) {
+    //   case "event":
+    //     eventScreenController.updateAutherotyList(action_id.toString());
+    //     eventScreenController.getEventDetails(action_id!);
+    //     Get.toNamed(AppRoutes.eventDetailScreen, arguments: action_id)
+    //         ?.then((onValue) {
+    //       eventScreenController.getEventList();
+    //     });
+    //     break;
+    //   case "issue":
+    //     issuesController.getIssuesDetail(action_id!);
+    //     Get.toNamed(AppRoutes.issueDetailScreen, arguments: action_id)
+    //         ?.then((onValue) {
+    //       issuesController.getIssuesList();
+    //     });
+    //     break;
+    //   case "task":
+    //     taskDetailController.getTaskDetailForNotification(action_id);
+    //     break;
+    //   case "notification":
+    //     Get.toNamed(AppRoutes.broadcastListScreenScreen);
+    //     break;
+    //   default:
+    // }
   }
 
   notificationDetails() {

@@ -11,6 +11,8 @@ import 'package:bkd_flutter/view/widget/custom_image_view.dart';
 import 'package:bkd_flutter/view/widget/custom_toast.dart';
 import 'package:bkd_flutter/view/widget/expandable_text.dart';
 import 'package:bkd_flutter/view/widget/showImageFileBottomSheetWidget.dart';
+import 'package:bkd_flutter/view/widget/toolTipImageWidget.dart';
+import 'package:bkd_flutter/view/widget/showImagedialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -275,6 +277,17 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     const SizedBox(
                       height: 14,
                     ),
+                    if (issuesController.issueDetailResponse.value!.data!
+                        .issueImages!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'Attachments',
+                          style: MyStyles.semiBold12.copyWith(
+                            color: AppColor.greyText,
+                          ),
+                        ),
+                      ),
                     SizedBox(
                       height: 70,
                       child: ListView.builder(
@@ -476,13 +489,24 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                                               .data!
                                               .comment![i]
                                               .commentAttachment!
-                                              .isNotEmpty)
+                                              .isNotEmpty) ...[
                                             Padding(
                                               padding:
                                                   const EdgeInsets.only(top: 8),
+                                              child: Text(
+                                                'Attachments',
+                                                style: MyStyles.semiBold12
+                                                    .copyWith(
+                                                  color: AppColor.greyText,
+                                                ),
+                                              ),
+                                            ),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
                                               child: Wrap(
-                                                spacing: 6,
-                                                runSpacing: 6,
+                                                spacing: 4,
+                                                runSpacing: 4,
                                                 children: [
                                                   for (int index = 0;
                                                       index <
@@ -503,151 +527,114 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                                                                 index]
                                                             .commentAttachment !=
                                                         null)
-                                                      InkWell(
-                                                        onTap: () async {
-                                                          final fileUrl = issuesController
-                                                              .issueDetailResponse
-                                                              .value!
-                                                              .data!
-                                                              .comment![i]
-                                                              .commentAttachment![
-                                                                  index]
-                                                              .commentAttachment!;
-
-                                                          final fileExtension =
-                                                              fileUrl
-                                                                  .split(".")
-                                                                  .last
-                                                                  .toLowerCase();
-
-                                                          // Check if it's an image
-                                                          if (fileExtension == 'png' ||
-                                                              fileExtension ==
+                                                      (issuesController
+                                                                      .issueDetailResponse
+                                                                      .value!
+                                                                      .data!
+                                                                      .comment![
+                                                                          i]
+                                                                      .commentAttachment![
+                                                                          index]
+                                                                      .commentAttachment!
+                                                                      .split(
+                                                                          ".")
+                                                                      .last
+                                                                      .toLowerCase() ==
+                                                                  'png' ||
+                                                              issuesController
+                                                                      .issueDetailResponse
+                                                                      .value!
+                                                                      .data!
+                                                                      .comment![
+                                                                          i]
+                                                                      .commentAttachment![
+                                                                          index]
+                                                                      .commentAttachment!
+                                                                      .split(
+                                                                          ".")
+                                                                      .last
+                                                                      .toLowerCase() ==
                                                                   'jpg' ||
-                                                              fileExtension ==
-                                                                  'jpeg' ||
-                                                              fileExtension ==
-                                                                  'gif' ||
-                                                              fileExtension ==
-                                                                  'webp') {
-                                                            // Show image dialog - you may need to import/create this
-                                                            showDialog(
-                                                              context: context,
-                                                              builder:
-                                                                  (context) =>
-                                                                      Dialog(
-                                                                backgroundColor:
-                                                                    Colors
-                                                                        .transparent,
-                                                                child:
-                                                                    CustomImage(
-                                                                  width: MediaQuery.of(
-                                                                              context)
-                                                                          .size
-                                                                          .width *
-                                                                      0.9,
-                                                                  imageUrl:
-                                                                      fileUrl,
-                                                                ),
-                                                              ),
-                                                            );
-                                                          } else {
-                                                            // Open non-image files in browser
-                                                            final Uri url =
-                                                                Uri.parse(
-                                                                    fileUrl);
-                                                            if (await canLaunchUrl(
-                                                                url)) {
-                                                              await launchUrl(
-                                                                  url,
-                                                                  mode: LaunchMode
-                                                                      .platformDefault);
-                                                            } else {
-                                                              CustomToast
-                                                                  .instance
-                                                                  .showMsg(
-                                                                      'Could not open file');
-                                                            }
-                                                          }
-                                                        },
-                                                        child: Container(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  horizontal:
-                                                                      10,
-                                                                  vertical: 6),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: AppColor
-                                                                .appPrimary
-                                                                .withOpacity(
-                                                                    0.08),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        16),
-                                                          ),
-                                                          child: Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .min,
-                                                            children: [
-                                                              Icon(
-                                                                _getFileIcon(issuesController
+                                                              issuesController
+                                                                      .issueDetailResponse
+                                                                      .value!
+                                                                      .data!
+                                                                      .comment![
+                                                                          i]
+                                                                      .commentAttachment![
+                                                                          index]
+                                                                      .commentAttachment!
+                                                                      .split(
+                                                                          ".")
+                                                                      .last
+                                                                      .toLowerCase() ==
+                                                                  'jpeg')
+                                                          ? TooltipWidget(
+                                                              width: 45,
+                                                              imgUrl: issuesController
+                                                                  .issueDetailResponse
+                                                                  .value!
+                                                                  .data!
+                                                                  .comment![i]
+                                                                  .commentAttachment![
+                                                                      index]
+                                                                  .commentAttachment!,
+                                                              isImg: true,
+                                                              onClick: () {
+                                                                showZoomImgDialogWidget(
+                                                                  context,
+                                                                  issuesController
+                                                                      .issueDetailResponse
+                                                                      .value!
+                                                                      .data!
+                                                                      .comment![
+                                                                          i]
+                                                                      .commentAttachment![
+                                                                          index]
+                                                                      .commentAttachment!,
+                                                                );
+                                                              },
+                                                            )
+                                                          : TooltipWidget(
+                                                              width: 45,
+                                                              imgUrl: issuesController
+                                                                  .issueDetailResponse
+                                                                  .value!
+                                                                  .data!
+                                                                  .comment![i]
+                                                                  .commentAttachment![
+                                                                      index]
+                                                                  .commentAttachment!,
+                                                              isImg: false,
+                                                              onClick:
+                                                                  () async {
+                                                                final Uri url = Uri.parse(issuesController
                                                                     .issueDetailResponse
                                                                     .value!
                                                                     .data!
                                                                     .comment![i]
                                                                     .commentAttachment![
                                                                         index]
-                                                                    .commentAttachment!
-                                                                    .split(".")
-                                                                    .last
-                                                                    .toLowerCase()),
-                                                                size: 16,
-                                                                color: AppColor
-                                                                    .appPrimary,
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: 6),
-                                                              Text(
-                                                                issuesController
-                                                                        .issueDetailResponse
-                                                                        .value!
-                                                                        .data!
-                                                                        .comment![
-                                                                            i]
-                                                                        .commentAttachment![
-                                                                            index]
-                                                                        .commentAttachment!
-                                                                        .split(
-                                                                            "/")
-                                                                        .last
-                                                                        .split(
-                                                                            "_")
-                                                                        .last
-                                                                        .substring(
-                                                                            0,
-                                                                            15) +
-                                                                    "...",
-                                                                style: MyStyles
-                                                                    .medium12
-                                                                    .copyWith(
-                                                                        color: AppColor
-                                                                            .appPrimary),
-                                                                maxLines: 1,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ),
+                                                                    .commentAttachment!);
+                                                                try {
+                                                                  await launchUrl(
+                                                                      url,
+                                                                      mode: LaunchMode
+                                                                          .externalApplication);
+                                                                } catch (e) {
+                                                                  print(
+                                                                      'Could not launch URL: ${url.toString()}, Error: $e');
+                                                                  CustomToast
+                                                                      .instance
+                                                                      .showMsg(
+                                                                          'Could not open file');
+                                                                }
+                                                              },
+                                                            ),
                                                 ],
                                               ),
                                             ),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -782,15 +769,183 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: () async {
-                            await issuesController.issueStatusChange(
-                                issuesController.issueDetailResponse.value!
-                                    .data!.assignByUserId!,
-                                issuesController.issueDetailResponse.value!
-                                    .data!.assignToUserId!,
-                                IssueStatus.RESOLVED.name,
-                                issuesController
-                                    .issueDetailResponse.value!.data!.id!);
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return Dialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(24),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(20),
+                                      color: Colors.white,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(
+                                              begin: Alignment(0.707, -0.707),
+                                              end: Alignment(-0.707, 0.707),
+                                              colors: [
+                                                Color(0xFFD946EF),
+                                                Color(0xFFEC4899),
+                                              ],
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.check_circle_outline,
+                                            color: Colors.white,
+                                            size: 48,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'Are you sure you want to mark this issue as resolved?',
+                                          style: MyStyles.normal16.copyWith(
+                                            color: AppColor.greyLightText,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 24),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: OutlinedButton(
+                                                onPressed: () {
+                                                  Get.back();
+                                                },
+                                                style: OutlinedButton.styleFrom(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 12),
+                                                  side: BorderSide(
+                                                    color: AppColor
+                                                        .greyLightText
+                                                        .withOpacity(0.3),
+                                                  ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'No',
+                                                  style: MyStyles.semiBold14
+                                                      .copyWith(
+                                                    color: AppColor.titleText,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  gradient:
+                                                      const LinearGradient(
+                                                    begin: Alignment(
+                                                        0.707, -0.707),
+                                                    end: Alignment(
+                                                        -0.707, 0.707),
+                                                    colors: [
+                                                      Color(0xFFD946EF),
+                                                      Color(0xFFEC4899),
+                                                    ],
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                                child: ElevatedButton(
+                                                  onPressed: () async {
+                                                    Get.back();
+
+                                                    // Log API call parameters
+                                                    print(
+                                                        '====== RESOLVE ISSUE API CALL ======');
+                                                    print(
+                                                        'Issue ID: ${issuesController.issueDetailResponse.value!.data!.id}');
+                                                    print(
+                                                        'assignByUserId: ${issuesController.issueDetailResponse.value!.data!.assignByUserId}');
+                                                    print(
+                                                        'assignToUserId: ${issuesController.issueDetailResponse.value!.data!.assignToUserId}');
+                                                    print(
+                                                        'Status: ${IssueStatus.RESOLVED.name}');
+                                                    print(
+                                                        '====================================');
+
+                                                    try {
+                                                      await issuesController
+                                                          .issueStatusChange(
+                                                        issuesController
+                                                            .issueDetailResponse
+                                                            .value!
+                                                            .data!
+                                                            .assignByUserId!,
+                                                        issuesController
+                                                                .issueDetailResponse
+                                                                .value!
+                                                                .data!
+                                                                .assignToUserId ??
+                                                            0,
+                                                        IssueStatus
+                                                            .RESOLVED.name,
+                                                        issuesController
+                                                            .issueDetailResponse
+                                                            .value!
+                                                            .data!
+                                                            .id!,
+                                                      );
+                                                      print(
+                                                          '====== RESOLVE ISSUE SUCCESS ======');
+                                                    } catch (e) {
+                                                      print(
+                                                          '====== RESOLVE ISSUE ERROR ======');
+                                                      print('Error: $e');
+                                                      print(
+                                                          '================================');
+                                                    }
+                                                  },
+                                                  style:
+                                                      ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        Colors.transparent,
+                                                    shadowColor:
+                                                        Colors.transparent,
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        vertical: 12),
+                                                    shape:
+                                                        RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              12),
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'Yes',
+                                                    style: MyStyles.semiBold14
+                                                        .copyWith(
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
                           },
                           borderRadius: BorderRadius.circular(28),
                           child: Container(

@@ -1,9 +1,13 @@
+import 'package:bkd_flutter/firebase_options.dart';
 import 'package:bkd_flutter/routes/app_pages.dart';
 import 'package:bkd_flutter/routes/app_routes.dart';
+import 'package:bkd_flutter/service/firebase_messaging_service.dart';
 import 'package:bkd_flutter/service/notification_permision.dart';
 import 'package:bkd_flutter/service/notification_service.dart';
 import 'package:bkd_flutter/utils/colors.dart';
 import 'package:bkd_flutter/utils/strings.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,19 +24,24 @@ Future<bool?> getBoolean(String key) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // await saveBoolean(key, false);
-  //
-/*  const String key = MyStrings.isShowedPopup;
-  await saveBoolean(key, false);
 
-  // Retrieve the boolean value
-  bool? isLoggedIn = await getBoolean(key);
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
-  print("Is Logged In: $isLoggedIn");
-  // Save a boolean value*/
+  // Set background message handler before any Firebase operations
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+  // Initialize notification services
   NotificationService().initNotification();
-  // FlutterAppBadgeControl.updateBadgeCount(5);
+
+  // Initialize Firebase Messaging Service
+  await FirebaseMessagingService().initialize();
+
+  // Request notification permissions
   requestNotificationPermission();
+
   runApp(const MyApp());
 }
 

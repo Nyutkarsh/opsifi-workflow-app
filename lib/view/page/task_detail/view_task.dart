@@ -195,179 +195,183 @@ class _ViewAllTaskState extends State<ViewAllTask> {
 
                 // Content
                 Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Task Type Filter
-                        _buildFilterSection(
-                          icon: Icons.category_rounded,
-                          label: 'Task Type',
-                          child: DropdownButtonFormField<String>(
-                            borderRadius: BorderRadius.circular(12),
-                            value: selectedTaskType,
-                            decoration: _getInputDecoration('Select Task Type'),
-                            items: taskTypeList.map((item) {
-                              return DropdownMenuItem(
-                                value: item,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      item == "All"
-                                          ? Icons.all_inclusive
-                                          : item == "Routine"
-                                              ? Icons.repeat_rounded
-                                              : Icons.event_note_rounded,
-                                      size: 18,
-                                      color: const Color(0xFFD946EF),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      item,
-                                      style: MyStyles.medium14.copyWith(
-                                        color: const Color(0xFF2D3748),
+                  child: StatefulBuilder(builder: (context, setDialogState) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Task Type Filter
+                          _buildFilterSection(
+                            icon: Icons.category_rounded,
+                            label: 'Task Type',
+                            child: DropdownButtonFormField<String>(
+                              borderRadius: BorderRadius.circular(12),
+                              value: selectedTaskType,
+                              decoration:
+                                  _getInputDecoration('Select Task Type'),
+                              items: taskTypeList.map((item) {
+                                return DropdownMenuItem(
+                                  value: item,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        item == "All"
+                                            ? Icons.all_inclusive
+                                            : item == "Routine"
+                                                ? Icons.repeat_rounded
+                                                : Icons.event_note_rounded,
+                                        size: 18,
+                                        color: const Color(0xFFD946EF),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                selectedTaskType = value;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Alphabetically Filter
-                        _buildFilterSection(
-                          icon: Icons.sort_by_alpha_rounded,
-                          label: 'Alphabetically',
-                          child: DropdownButtonFormField<String>(
-                            borderRadius: BorderRadius.circular(12),
-                            value: selectedValue,
-                            decoration: _getInputDecoration('Select Order'),
-                            items: alphaList.map((item) {
-                              return DropdownMenuItem(
-                                onTap: () {
-                                  if (item == "A to Z") {
-                                    selectedAlphaDate = "atoz";
-                                  } else {
-                                    selectedAlphaDate = "ztoa";
-                                  }
-                                },
-                                value: item,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      item == "A to Z"
-                                          ? Icons.arrow_downward_rounded
-                                          : Icons.arrow_upward_rounded,
-                                      size: 18,
-                                      color: const Color(0xFFD946EF),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      item,
-                                      style: MyStyles.medium14.copyWith(
-                                        color: const Color(0xFF2D3748),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        item,
+                                        style: MyStyles.medium14.copyWith(
+                                          color: const Color(0xFF2D3748),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                selectedValue = value;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Time Filter
-                        _buildFilterSection(
-                          icon: Icons.access_time_rounded,
-                          label: 'Time',
-                          child: DropdownButtonFormField<String>(
-                            borderRadius: BorderRadius.circular(12),
-                            value: selectedTime,
-                            decoration:
-                                _getInputDecoration('Select Time Order'),
-                            items: timeOrderList.map((item) {
-                              return DropdownMenuItem(
-                                onTap: () {
-                                  if (item == "Latest") {
-                                    selectedOrderDate = "new";
-                                  } else {
-                                    selectedOrderDate = "old";
-                                  }
-                                },
-                                value: item,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      item == "Latest"
-                                          ? Icons.new_releases_rounded
-                                          : Icons.history_rounded,
-                                      size: 18,
-                                      color: const Color(0xFFD946EF),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      item,
-                                      style: MyStyles.medium14.copyWith(
-                                        color: const Color(0xFF2D3748),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                selectedTime = value;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Date Filter
-                        _buildFilterSection(
-                          icon: Icons.calendar_today_rounded,
-                          label: 'Date',
-                          child: GetBuilder<TaskDetailController>(
-                            builder: (controller) {
-                              return TextFormField(
-                                onTap: () {
-                                  controller.pickDate(context);
-                                  setState(() {});
-                                },
-                                controller: TextEditingController(
-                                    text: controller.selectedDateString ?? ""),
-                                readOnly: true,
-                                style: MyStyles.medium14
-                                    .copyWith(color: const Color(0xFF2D3748)),
-                                decoration:
-                                    _getInputDecoration('Select Date').copyWith(
-                                  suffixIcon: Icon(
-                                    Icons.calendar_month_rounded,
-                                    color: const Color(0xFFD946EF),
-                                    size: 22,
+                                    ],
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setDialogState(() {
+                                  selectedTaskType = value;
+                                });
+                              },
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                          const SizedBox(height: 16),
+
+                          // Alphabetically Filter
+                          _buildFilterSection(
+                            icon: Icons.sort_by_alpha_rounded,
+                            label: 'Alphabetically',
+                            child: DropdownButtonFormField<String>(
+                              borderRadius: BorderRadius.circular(12),
+                              value: selectedValue,
+                              decoration: _getInputDecoration('Select Order'),
+                              items: alphaList.map((item) {
+                                return DropdownMenuItem(
+                                  onTap: () {
+                                    if (item == "A to Z") {
+                                      selectedAlphaDate = "atoz";
+                                    } else {
+                                      selectedAlphaDate = "ztoa";
+                                    }
+                                  },
+                                  value: item,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        item == "A to Z"
+                                            ? Icons.arrow_downward_rounded
+                                            : Icons.arrow_upward_rounded,
+                                        size: 18,
+                                        color: const Color(0xFFD946EF),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        item,
+                                        style: MyStyles.medium14.copyWith(
+                                          color: const Color(0xFF2D3748),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setDialogState(() {
+                                  selectedValue = value;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Time Filter
+                          _buildFilterSection(
+                            icon: Icons.access_time_rounded,
+                            label: 'Time',
+                            child: DropdownButtonFormField<String>(
+                              borderRadius: BorderRadius.circular(12),
+                              value: selectedTime,
+                              decoration:
+                                  _getInputDecoration('Select Time Order'),
+                              items: timeOrderList.map((item) {
+                                return DropdownMenuItem(
+                                  onTap: () {
+                                    if (item == "Latest") {
+                                      selectedOrderDate = "new";
+                                    } else {
+                                      selectedOrderDate = "old";
+                                    }
+                                  },
+                                  value: item,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        item == "Latest"
+                                            ? Icons.new_releases_rounded
+                                            : Icons.history_rounded,
+                                        size: 18,
+                                        color: const Color(0xFFD946EF),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        item,
+                                        style: MyStyles.medium14.copyWith(
+                                          color: const Color(0xFF2D3748),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setDialogState(() {
+                                  selectedTime = value;
+                                });
+                              },
+                            ),
+                          ),
+                          // const SizedBox(height: 16),
+
+                          // // Date Filter
+                          // _buildFilterSection(
+                          //   icon: Icons.calendar_today_rounded,
+                          //   label: 'Date',
+                          //   child: GetBuilder<TaskDetailController>(
+                          //     builder: (controller) {
+                          //       return TextFormField(
+                          //         onTap: () {
+                          //           controller.pickDate(context);
+                          //           setDialogState(() {});
+                          //         },
+                          //         controller: TextEditingController(
+                          //             text:
+                          //                 controller.selectedDateString ?? ""),
+                          //         readOnly: true,
+                          //         style: MyStyles.medium14
+                          //             .copyWith(color: const Color(0xFF2D3748)),
+                          //         decoration: _getInputDecoration('Select Date')
+                          //             .copyWith(
+                          //           suffixIcon: Icon(
+                          //             Icons.calendar_month_rounded,
+                          //             color: const Color(0xFFD946EF),
+                          //             size: 22,
+                          //           ),
+                          //         ),
+                          //       );
+                          //     },
+                          //   ),
+                          // ),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
 
                 // Action Buttons
@@ -433,6 +437,11 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                                 taskDetailController.getTaskData(
                                   alfabetical: selectedAlphaDate,
                                   time: selectedOrderDate,
+                                  createdBy:
+                                      taskDetailController.isCreatedByMe.value
+                                          ? Globals.userId
+                                          : null,
+                                  isRefresh: true,
                                 );
                                 Get.back();
                               },
@@ -555,6 +564,18 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                 taskDetailController.selectedDateString =
                     DateFormat('yyyy-MM-dd')
                         .format(DateTime.parse(Globals.date));
+                // Refresh with existing filters when coming back from detail screen
+                if (taskDetailController.lastAlfabetical != null ||
+                    taskDetailController.lastCreatedBy != null) {
+                  taskDetailController.page = 1;
+                  await taskDetailController.getTaskData(
+                    alfabetical: taskDetailController.lastAlfabetical,
+                    time: taskDetailController.lastTime,
+                    createdBy: taskDetailController.lastCreatedBy,
+                  );
+                } else {
+                  await taskDetailController.getTaskData();
+                }
                 setState(() {});
               },
               child: Scaffold(
@@ -660,7 +681,68 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                   child: Column(
                     children: [
                       // Remove TabBar section completely
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 8),
+                      // Created by me checkbox - simple design
+                      Obx(() => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: InkWell(
+                              onTap: () {
+                                taskDetailController.isCreatedByMe.value =
+                                    !taskDetailController.isCreatedByMe.value;
+                                taskDetailController.page = 1;
+                                taskDetailController.getTaskData(
+                                  alfabetical:
+                                      taskDetailController.lastAlfabetical,
+                                  time: taskDetailController.lastTime,
+                                  createdBy:
+                                      taskDetailController.isCreatedByMe.value
+                                          ? Globals.userId
+                                          : null,
+                                );
+                              },
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 20,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      gradient: taskDetailController
+                                              .isCreatedByMe.value
+                                          ? const LinearGradient(
+                                              begin: Alignment(0.707, -0.707),
+                                              end: Alignment(-0.707, 0.707),
+                                              colors: [
+                                                Color(0xFFD946EF),
+                                                Color(0xFFEC4899),
+                                              ],
+                                            )
+                                          : null,
+                                      color: taskDetailController
+                                              .isCreatedByMe.value
+                                          ? null
+                                          : Colors.grey.shade300,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child:
+                                        taskDetailController.isCreatedByMe.value
+                                            ? const Icon(
+                                                Icons.check,
+                                                color: Colors.white,
+                                                size: 14,
+                                              )
+                                            : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Tasks created by you',
+                                    style: MyStyles.medium13.copyWith(
+                                      color: const Color(0xFF2D3748),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )),
                       Expanded(
                         child: Obx(() {
                           if (taskDetailController.taskListResponse.value ==
@@ -736,7 +818,8 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                               bool isRoutine = taskData['isRoutine'];
 
                               return Container(
-                                margin: const EdgeInsets.only(bottom: 12),
+                                margin:
+                                    const EdgeInsets.only(bottom: 12, top: 8),
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
@@ -977,8 +1060,8 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                   ),
                   if (task.task!.fromTime != null)
                     Text(
-                      DateFormat('hh:mm a').format(DateFormat('hh:mm')
-                          .parse(Validator().formatTime(task.task!.fromTime!))),
+                      DateFormat('hh:mm a').format(
+                          DateFormat('HH:mm:ss').parse(task.task!.fromTime!)),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1020,8 +1103,8 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                   ),
                   if (task.task!.toTime != null)
                     Text(
-                      DateFormat('hh:mm a').format(DateFormat('hh:mm')
-                          .parse(Validator().formatTime(task.task!.toTime!))),
+                      DateFormat('hh:mm a').format(
+                          DateFormat('HH:mm:ss').parse(task.task!.toTime!)),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1034,31 +1117,32 @@ class _ViewAllTaskState extends State<ViewAllTask> {
           ],
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: SizedBox()),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: _getStatusColor(task),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                Validator().checkTaskDetailStatus(
-                    task.task_assign, task.taskAssignUser!),
-                style: MyStyles.medium12.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
-                  letterSpacing: 0.2,
+        if (!taskDetailController.isCreatedByMe.value)
+          Row(
+            children: [
+              Expanded(child: SizedBox()),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _getStatusColor(task),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  Validator().checkTaskDetailStatus(
+                      task.task_assign, task.taskAssignUser!),
+                  style: MyStyles.medium12.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }
@@ -1082,8 +1166,8 @@ class _ViewAllTaskState extends State<ViewAllTask> {
               child: _buildTimeInfoItem(
                 "Start Time",
                 task.task != null && task.task?.fromTime != null
-                    ? DateFormat('hh:mm a')
-                        .format(DateFormat('hh:mm').parse(task.task!.fromTime!))
+                    ? DateFormat('hh:mm a').format(
+                        DateFormat('HH:mm:ss').parse(task.task!.fromTime!))
                     : "Not set",
                 Icons.play_circle_outline,
               ),
@@ -1102,27 +1186,29 @@ class _ViewAllTaskState extends State<ViewAllTask> {
                 Icons.check_circle_outline,
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: _getStatusColor(task),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                Validator().checkTaskDetailStatus(
-                    task.task_assign, task.taskAssignUser!),
-                style: MyStyles.medium12.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
-                  letterSpacing: 0.2,
+            if (!taskDetailController.isCreatedByMe.value) ...[
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _getStatusColor(task),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  Validator().checkTaskDetailStatus(
+                      task.task_assign, task.taskAssignUser!),
+                  style: MyStyles.medium12.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ],

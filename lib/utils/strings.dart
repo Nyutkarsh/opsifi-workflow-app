@@ -175,7 +175,7 @@ class MyStrings {
   static const String newTasks = 'New Tasks';
   static const String pending = 'Pending';
   static const String assigned = 'Assigned';
-  static const String assignedUsers = 'Assigned Users';
+  static const String assignedUsers = 'Assigned Team Members';
   static const String assignTaskTo = 'Assign Task To';
   static const String newVersion = 'New Version: ';
   static const String currentVersion = 'Current Version: ';

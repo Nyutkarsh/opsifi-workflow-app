@@ -16,7 +16,10 @@ class CreateTaskScreen extends StatefulWidget {
 
 class _CreateTaskScreenState extends State<CreateTaskScreen>
     with SingleTickerProviderStateMixin {
-  final CreateTaskController controller = Get.put(CreateTaskController());
+  final CreateTaskController controller =
+      Get.isRegistered<CreateTaskController>()
+          ? Get.find<CreateTaskController>()
+          : Get.put(CreateTaskController(), permanent: true);
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -40,6 +43,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen>
         parent: _animationController, curve: Curves.easeOutCubic));
 
     _animationController.forward();
+    controller.managerList();
+    controller.groupList();
   }
 
   @override
@@ -129,219 +134,428 @@ class _CreateTaskScreenState extends State<CreateTaskScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Task Assignee Type
-                  // _buildSectionTitle('Task Assignee Type'),
-                  // const SizedBox(height: 10),
-                  // Obx(() => Row(
-                  //       children: [
-                  //         Expanded(
-                  //           child: _buildRadioOption(
-                  //             'Facility',
-                  //             controller.assigneeType.value == 'Facility',
-                  //             () => controller.assigneeType.value = 'Facility',
-                  //           ),
-                  //         ),
-                  //         const SizedBox(width: 15),
-                  //         Expanded(
-                  //           child: _buildRadioOption(
-                  //             'User',
-                  //             controller.assigneeType.value == 'User',
-                  //             () => controller.assigneeType.value = 'User',
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     )),
-                  // const SizedBox(height: 15),
-
-                  // Team Member
-                  _buildSectionTitle('Team Member'),
+                  // Task Assignee Type - User or Workflow
+                  _buildSectionTitle('Task Assignee Type'),
                   const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => _showManagerMultiSelectDialog(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7FAFC),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
+                  Obx(() => Row(
                         children: [
                           Expanded(
+                            child: _buildRadioOption(
+                              'User',
+                              controller.assigneeType.value == 'User',
+                              () {
+                                controller.assigneeType.value = 'User';
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: _buildRadioOption(
+                              'Workflow',
+                              controller.assigneeType.value == 'Workflow',
+                              () {
+                                controller.assigneeType.value = 'Workflow';
+                                controller.taskType.value = 'UN-ROUTINE';
+                                controller.isRepeatableTask.value = false;
+                                controller.getWorkflowList();
+                              },
+                            ),
+                          ),
+                        ],
+                      )),
+                  const SizedBox(height: 15),
+
+                  // Workflow Dropdown - Show only when Workflow is selected
+                  Obx(() {
+                    if (controller.assigneeType.value == 'Workflow') {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle('Workflow'),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7FAFC),
+                              border:
+                                  Border.all(color: const Color(0xFFE2E8F0)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: Obx(() {
-                              if (controller.selectedManagers.isEmpty) {
-                                return Text(
-                                  'Select Team Members',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: const Color(0xFFA0AEC0),
-                                    fontWeight: FontWeight.w400,
+                              if (controller.isLoadingWorkflows.value) {
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                  AppColor.appPrimary),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        'Loading workflows...',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: const Color(0xFF718096),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 );
                               }
-                              return Text(
-                                '${controller.selectedManagers.length} member(s) selected',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: const Color(0xFF2D3748),
-                                  fontWeight: FontWeight.w500,
+
+                              final workflows = controller
+                                      .workflowList.value?.data?.data
+                                      ?.where((w) => w.status == 1)
+                                      .toList() ??
+                                  [];
+
+                              if (workflows.isEmpty) {
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  child: Text(
+                                    'No workflows available',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: const Color(0xFFA0AEC0),
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              return DropdownButtonHideUnderline(
+                                child: DropdownButton<int>(
+                                  value: controller.selectedWorkflow.value?.id,
+                                  hint: Text(
+                                    'Select Workflow',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: const Color(0xFFA0AEC0),
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                  isExpanded: true,
+                                  icon: Icon(
+                                    Icons.arrow_drop_down,
+                                    color: AppColor.appPrimary,
+                                  ),
+                                  items: workflows.map((workflow) {
+                                    return DropdownMenuItem<int>(
+                                      value: workflow.id,
+                                      child: Text(
+                                        workflow.workflowName ?? 'Unnamed',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: Color(0xFF2D3748),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                  onChanged: (value) {
+                                    controller.selectedWorkflow.value =
+                                        workflows.firstWhere(
+                                      (w) => w.id == value,
+                                    );
+                                  },
                                 ),
                               );
                             }),
                           ),
-                          Icon(
-                            Icons.arrow_drop_down,
-                            color: AppColor.appPrimary,
-                          ),
+                          const SizedBox(height: 15),
                         ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Obx(() {
-                    if (controller.selectedManagers.isNotEmpty) {
-                      return Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: controller.selectedManagers.map((manager) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColor.appPrimary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: AppColor.appPrimary.withOpacity(0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  manager.name ?? manager.username ?? 'Unknown',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColor.appPrimary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                GestureDetector(
-                                  onTap: () {
-                                    controller.selectedManagers.remove(manager);
-                                  },
-                                  child: Icon(
-                                    Icons.close,
-                                    size: 14,
-                                    color: AppColor.appPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
                       );
                     }
                     return const SizedBox.shrink();
                   }),
-                  const SizedBox(height: 15),
 
-                  // Group
-                  _buildSectionTitle('Group'),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => _showGroupMultiSelectDialog(),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7FAFC),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Obx(() {
-                              if (controller.selectedGroups.isEmpty) {
-                                return Text(
-                                  'Select Groups',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: const Color(0xFFA0AEC0),
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                );
-                              }
-                              return Text(
-                                '${controller.selectedGroups.length} group(s) selected',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: const Color(0xFF2D3748),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              );
-                            }),
-                          ),
-                          Icon(
-                            Icons.arrow_drop_down,
-                            color: AppColor.appPrimary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  // Team Member - Hide when Workflow is selected
                   Obx(() {
-                    if (controller.selectedGroups.isNotEmpty) {
-                      return Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: controller.selectedGroups.map((group) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColor.appPrimary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: AppColor.appPrimary.withOpacity(0.3),
-                                width: 1,
+                    if (controller.assigneeType.value != 'Workflow') {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle('Team Member'),
+                          const SizedBox(height: 10),
+                          GestureDetector(
+                            onTap: () => _showManagerMultiSelectDialog(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7FAFC),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Obx(() {
+                                      if (controller
+                                          .isLoadingTeamMembers.value) {
+                                        return Row(
+                                          children: [
+                                            SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                        Color>(
+                                                  AppColor.appPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              'Loading team members...',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: const Color(0xFF718096),
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      }
+                                      if (controller.selectedManagers.isEmpty) {
+                                        return Text(
+                                          'Select Team Members',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: const Color(0xFFA0AEC0),
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        );
+                                      }
+                                      return Text(
+                                        '${controller.selectedManagers.length} member(s) selected',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: const Color(0xFF2D3748),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_drop_down,
+                                    color: AppColor.appPrimary,
+                                  ),
+                                ],
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  group.groupName ?? 'Unknown',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColor.appPrimary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                GestureDetector(
-                                  onTap: () {
-                                    controller.selectedGroups.remove(group);
-                                  },
-                                  child: Icon(
-                                    Icons.close,
-                                    size: 14,
-                                    color: AppColor.appPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
+                          ),
+                          const SizedBox(height: 8),
+                          Obx(() {
+                            if (controller.selectedManagers.isNotEmpty) {
+                              return Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children:
+                                    controller.selectedManagers.map((manager) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AppColor.appPrimary.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColor.appPrimary
+                                            .withOpacity(0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          manager.name ??
+                                              manager.username ??
+                                              'Unknown',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColor.appPrimary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        GestureDetector(
+                                          onTap: () {
+                                            controller.selectedManagers
+                                                .remove(manager);
+                                          },
+                                          child: Icon(
+                                            Icons.close,
+                                            size: 14,
+                                            color: AppColor.appPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          }),
+                          const SizedBox(height: 15),
+                        ],
                       );
                     }
                     return const SizedBox.shrink();
                   }),
-                  const SizedBox(height: 15),
+
+                  // Group - Hide when Workflow is selected
+                  Obx(() {
+                    if (controller.assigneeType.value != 'Workflow') {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionTitle('Group'),
+                          const SizedBox(height: 10),
+                          GestureDetector(
+                            onTap: () => _showGroupMultiSelectDialog(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7FAFC),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Obx(() {
+                                      if (controller.isLoadingGroups.value) {
+                                        return Row(
+                                          children: [
+                                            SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                        Color>(
+                                                  AppColor.appPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              'Loading groups...',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: const Color(0xFF718096),
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      }
+                                      if (controller.selectedGroups.isEmpty) {
+                                        return Text(
+                                          'Select Groups',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: const Color(0xFFA0AEC0),
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        );
+                                      }
+                                      return Text(
+                                        '${controller.selectedGroups.length} group(s) selected',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: const Color(0xFF2D3748),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                  Icon(
+                                    Icons.arrow_drop_down,
+                                    color: AppColor.appPrimary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Obx(() {
+                            if (controller.selectedGroups.isNotEmpty) {
+                              return Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children:
+                                    controller.selectedGroups.map((group) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AppColor.appPrimary.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColor.appPrimary
+                                            .withOpacity(0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          group.groupName ?? 'Unknown',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColor.appPrimary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        GestureDetector(
+                                          onTap: () {
+                                            controller.selectedGroups
+                                                .remove(group);
+                                          },
+                                          child: Icon(
+                                            Icons.close,
+                                            size: 14,
+                                            color: AppColor.appPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          }),
+                          const SizedBox(height: 15),
+                        ],
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }),
 
                   // Title
                   _buildSectionTitle('Title'),
@@ -362,8 +576,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen>
                   ),
                   const SizedBox(height: 15),
 
-                  // Make this task a Routine Task Checkbox
-                  Obx(() => CheckboxListTile(
+                  // Make this task a Routine Task Checkbox - Hide when Workflow is selected
+                  Obx(() {
+                    if (controller.assigneeType.value != 'Workflow') {
+                      return CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           'Make this task a Routine Task',
@@ -374,8 +590,13 @@ class _CreateTaskScreenState extends State<CreateTaskScreen>
                             value ?? false ? 'ROUTINE' : 'UN-ROUTINE',
                         controlAffinity: ListTileControlAffinity.leading,
                         activeColor: AppColor.appPrimary,
-                      )),
-                  const SizedBox(height: 15),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  }),
+                  Obx(() => controller.assigneeType.value != 'Workflow'
+                      ? const SizedBox(height: 15)
+                      : const SizedBox.shrink()),
 
                   // Interval - Only show when routine task is checked
                   Obx(() {
@@ -602,9 +823,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen>
                   ),
                   const SizedBox(height: 15),
 
-                  // Task repeatable within a day checkbox - Only show when routine task is checked
+                  // Task repeatable within a day checkbox - Only show when routine task is checked and not in Workflow mode
                   Obx(() {
-                    if (controller.taskType.value == 'ROUTINE') {
+                    if (controller.taskType.value == 'ROUTINE' &&
+                        controller.assigneeType.value != 'Workflow') {
                       return Column(
                         children: [
                           CheckboxListTile(

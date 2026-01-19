@@ -6,6 +6,7 @@ import 'package:bkd_flutter/utils/colors.dart';
 import 'package:bkd_flutter/utils/enums.dart';
 import 'package:bkd_flutter/utils/global.dart';
 import 'package:bkd_flutter/utils/strings.dart';
+import 'package:lottie/lottie.dart';
 import 'package:bkd_flutter/utils/styles.dart';
 import 'package:bkd_flutter/utils/svg.dart';
 import 'package:bkd_flutter/utils/validator.dart';
@@ -17,6 +18,7 @@ import 'package:bkd_flutter/view/widget/expandable_text.dart';
 import 'package:bkd_flutter/view/widget/showImageFileBottomSheetWidget.dart';
 import 'package:bkd_flutter/view/widget/showImagedialog.dart';
 import 'package:bkd_flutter/view/widget/toolTipImageWidget.dart';
+import 'package:bkd_flutter/view/widget/workflow_details_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -165,67 +167,121 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment(0.707, -0.707),
-                            end: Alignment(-0.707, 0.707),
-                            colors: [
-                              Color(0xFFD946EF),
-                              Color(0xFFEC4899),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFD946EF).withOpacity(0.25),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          controller.taskDetailResponse.value.data != null
-                              ? controller.taskDetailStatus.value.toString()
-                              : "",
-                          style: MyStyles.semiBold12
-                              .copyWith(color: AppColor.white),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      (controller.taskDetailResponse.value.data != null)
-                          ? Container(
+                    children: controller.isCreatedByMe.value
+                        ? [
+                            Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: (Validator().checkTaskDetailSubStatus(
-                                                controller.taskDetailResponse
-                                                    .value.data!.task_assign!,
-                                                controller
-                                                    .taskDetailResponse
-                                                    .value
-                                                    .data!
-                                                    .taskAssignUser!) ==
-                                            HomeOptions.OVERDUE.name ||
-                                        Validator().checkTaskDetailSubStatus(
-                                                controller.taskDetailResponse
-                                                    .value.data!.task_assign!,
-                                                controller
-                                                    .taskDetailResponse
-                                                    .value
-                                                    .data!
-                                                    .taskAssignUser!) ==
-                                            HomeOptions.DELAYED.name)
-                                    ? AppColor.red.withOpacity(0.1)
-                                    : Colors.green.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
+                                gradient: const LinearGradient(
+                                  begin: Alignment(0.707, -0.707),
+                                  end: Alignment(-0.707, 0.707),
+                                  colors: [
+                                    Color(0xFFD946EF),
+                                    Color(0xFFEC4899),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFD946EF)
+                                        .withOpacity(0.25),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
-                              child: Text(controller.taskDetailResponse.value.data != null ? Validator().checkTaskDetailSubStatus(controller.taskDetailResponse.value.data!.task_assign!, controller.taskDetailResponse.value.data!.taskAssignUser!) : "",
-                                  style: MyStyles.semiBold12.copyWith(
-                                      color: Validator().checkTaskDetailSubStatus(
+                              child: Text(
+                                controller.taskDetailResponse.value.data != null
+                                    ? controller
+                                        .taskDetailResponse.value.data!.status
+                                        .toString()
+                                    : "",
+                                style: MyStyles.semiBold12
+                                    .copyWith(color: AppColor.white),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            (controller.taskDetailResponse.value.data != null)
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: (controller.taskDetailResponse
+                                                      .value.data!.subStatus ==
+                                                  HomeOptions.OVERDUE.name ||
+                                              controller.taskDetailResponse
+                                                      .value.data!.subStatus ==
+                                                  HomeOptions.DELAYED.name)
+                                          ? AppColor.red.withOpacity(0.1)
+                                          : Colors.green.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                        controller.taskDetailResponse.value
+                                                    .data !=
+                                                null
+                                            ? controller.taskDetailResponse
+                                                .value.data!.subStatus!
+                                            : "",
+                                        style: MyStyles.semiBold12.copyWith(
+                                            color: controller
+                                                            .taskDetailResponse
+                                                            .value
+                                                            .data!
+                                                            .subStatus ==
+                                                        HomeOptions
+                                                            .OVERDUE.name ||
+                                                    controller
+                                                            .taskDetailResponse
+                                                            .value
+                                                            .data!
+                                                            .subStatus ==
+                                                        HomeOptions.DELAYED.name
+                                                ? AppColor.red
+                                                : Colors.green)),
+                                  )
+                                : Container()
+                          ]
+                        : [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment(0.707, -0.707),
+                                  end: Alignment(-0.707, 0.707),
+                                  colors: [
+                                    Color(0xFFD946EF),
+                                    Color(0xFFEC4899),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFD946EF)
+                                        .withOpacity(0.25),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                controller.taskDetailResponse.value.data != null
+                                    ? controller.taskDetailStatus.value
+                                        .toString()
+                                    : "",
+                                style: MyStyles.semiBold12
+                                    .copyWith(color: AppColor.white),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            (controller.taskDetailResponse.value.data != null)
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: (Validator().checkTaskDetailSubStatus(
                                                       controller
                                                           .taskDetailResponse
                                                           .value
@@ -243,13 +299,37 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                           .value
                                                           .data!
                                                           .task_assign!,
-                                                      controller.taskDetailResponse.value.data!.taskAssignUser!) ==
-                                                  HomeOptions.DELAYED.name
-                                          ? AppColor.red
-                                          : Colors.green)),
-                            )
-                          : Container()
-                    ],
+                                                      controller
+                                                          .taskDetailResponse
+                                                          .value
+                                                          .data!
+                                                          .taskAssignUser!) ==
+                                                  HomeOptions.DELAYED.name)
+                                          ? AppColor.red.withOpacity(0.1)
+                                          : Colors.green.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                        controller.taskDetailResponse.value.data !=
+                                                null
+                                            ? Validator().checkTaskDetailSubStatus(
+                                                controller.taskDetailResponse
+                                                    .value.data!.task_assign!,
+                                                controller
+                                                    .taskDetailResponse
+                                                    .value
+                                                    .data!
+                                                    .taskAssignUser!)
+                                            : "",
+                                        style: MyStyles.semiBold12.copyWith(
+                                            color: Validator().checkTaskDetailSubStatus(controller.taskDetailResponse.value.data!.task_assign!, controller.taskDetailResponse.value.data!.taskAssignUser!) == HomeOptions.OVERDUE.name ||
+                                                    Validator().checkTaskDetailSubStatus(controller.taskDetailResponse.value.data!.task_assign!, controller.taskDetailResponse.value.data!.taskAssignUser!) ==
+                                                        HomeOptions.DELAYED.name
+                                                ? AppColor.red
+                                                : Colors.green)),
+                                  )
+                                : Container()
+                          ],
                   ),
                 );
               }),
@@ -261,8 +341,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           body: Obx(() {
             if (taskDetailController.taskDetailResponse.value.data == null) {
               return Center(
-                child: CircularProgressIndicator(
-                  color: AppColor.appPrimary,
+                child: Lottie.asset(
+                  'assets/Loading.json',
+                  width: 120,
+                  height: 120,
+                  fit: BoxFit.contain,
                 ),
               );
             }
@@ -422,9 +505,24 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                         ])),
                                       ],
                                     ),
-                              if (Globals.isPrimary)
-                                InkWell(
-                                  onTap: () {
+                              // if (Globals.isPrimary)
+                              InkWell(
+                                onTap: () {
+                                  // Check if it's a workflow task
+                                  if (taskDetailController.taskDetailResponse
+                                          .value.data?.task?.taskAssigneeType ==
+                                      "workflow") {
+                                    // Show workflow bottom sheet
+                                    showModalBottomSheet(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      backgroundColor: Colors.transparent,
+                                      builder: (context) {
+                                        return const WorkflowDetailsBottomSheet();
+                                      },
+                                    );
+                                  } else {
+                                    // Show regular assignees bottom sheet
                                     showModalBottomSheet(
                                         context: context,
                                         isScrollControlled: true,
@@ -559,122 +657,125 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                                   CrossAxisAlignment
                                                                       .start,
                                                               children: [
-                                                                Text(
-                                                                  controller
-                                                                          .taskAssigneesList[
-                                                                              i]
+                                                                // Name and Role in one line
+                                                                RichText(
+                                                                  text:
+                                                                      TextSpan(
+                                                                    children: [
+                                                                      TextSpan(
+                                                                        text: controller.taskAssigneesList[i]['name']?.toString().capitalize ??
+                                                                            '',
+                                                                        style:
+                                                                            const TextStyle(
+                                                                          fontSize:
+                                                                              14,
+                                                                          fontWeight:
+                                                                              FontWeight.w600,
+                                                                          color:
+                                                                              Color(0xFF2D3748),
+                                                                        ),
+                                                                      ),
+                                                                      if (controller.taskAssigneesList[i]
                                                                               [
-                                                                              'name']
-                                                                          ?.toString()
-                                                                          .capitalize ??
-                                                                      '',
-                                                                  style:
-                                                                      const TextStyle(
-                                                                    fontSize:
-                                                                        14,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w600,
-                                                                    color: Color(
-                                                                        0xFF2D3748),
+                                                                              'role'] !=
+                                                                          null)
+                                                                        TextSpan(
+                                                                          text:
+                                                                              ' (${controller.taskAssigneesList[i]['role']})',
+                                                                          style:
+                                                                              const TextStyle(
+                                                                            fontSize:
+                                                                                11,
+                                                                            fontWeight:
+                                                                                FontWeight.w600,
+                                                                            color:
+                                                                                Color(0xFFD946EF),
+                                                                          ),
+                                                                        ),
+                                                                    ],
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
-                                                                    height: 3),
-                                                                // Show only role badge, not status
-                                                                Container(
-                                                                  padding:
-                                                                      const EdgeInsets
-                                                                          .symmetric(
-                                                                    horizontal:
-                                                                        8,
-                                                                    vertical: 4,
-                                                                  ),
-                                                                  decoration:
-                                                                      BoxDecoration(
-                                                                    gradient:
-                                                                        LinearGradient(
-                                                                      begin: const Alignment(
-                                                                          0.707,
-                                                                          -0.707),
-                                                                      end: const Alignment(
-                                                                          -0.707,
-                                                                          0.707),
-                                                                      colors: [
-                                                                        const Color(0xFFD946EF)
-                                                                            .withOpacity(0.15),
-                                                                        const Color(0xFFEC4899)
-                                                                            .withOpacity(0.15),
-                                                                      ],
-                                                                    ),
-                                                                    borderRadius:
-                                                                        BorderRadius
-                                                                            .circular(6),
-                                                                  ),
-                                                                  child: Text(
-                                                                    controller.taskAssigneesList[i]
+                                                                    height: 6),
+                                                                // Status and Sub-status in one row
+                                                                Row(
+                                                                  children: [
+                                                                    // Status chip
+                                                                    if (controller.taskAssigneesList[i]
                                                                             [
-                                                                            'role'] ??
-                                                                        '',
-                                                                    style:
-                                                                        const TextStyle(
-                                                                      fontSize:
-                                                                          10,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w600,
-                                                                      color: Color(
-                                                                          0xFFD946EF),
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                                if (controller
-                                                                            .taskAssigneesList[i]
-                                                                        [
-                                                                        'sub_status'] !=
-                                                                    null)
-                                                                  Padding(
-                                                                    padding: const EdgeInsets
-                                                                        .only(
-                                                                        top: 6),
-                                                                    child: Row(
-                                                                      children: [
-                                                                        Icon(
-                                                                          (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name)
-                                                                              ? Icons.warning_rounded
-                                                                              : Icons.check_circle_rounded,
-                                                                          size:
-                                                                              14,
-                                                                          color: (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name)
-                                                                              ? Colors.red.shade600
-                                                                              : Colors.green.shade600,
-                                                                        ),
-                                                                        const SizedBox(
-                                                                            width:
+                                                                            'status'] !=
+                                                                        null)
+                                                                      Container(
+                                                                        padding: const EdgeInsets
+                                                                            .symmetric(
+                                                                            horizontal:
+                                                                                8,
+                                                                            vertical:
                                                                                 4),
-                                                                        Text(
+                                                                        decoration:
+                                                                            BoxDecoration(
+                                                                          color: _getAssigneeStatusColor(controller
+                                                                              .taskAssigneesList[i]['status']
+                                                                              .toString()),
+                                                                          borderRadius:
+                                                                              BorderRadius.circular(6),
+                                                                        ),
+                                                                        child:
+                                                                            Text(
                                                                           controller
-                                                                              .taskAssigneesList[i]['sub_status']
-                                                                              .toString(),
+                                                                              .taskAssigneesList[i]['status']
+                                                                              .toString()
+                                                                              .replaceAll('_', ' '),
                                                                           style:
-                                                                              TextStyle(
+                                                                              const TextStyle(
                                                                             fontSize:
-                                                                                12,
+                                                                                9,
                                                                             fontWeight:
-                                                                                FontWeight.w600,
-                                                                            color: (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name)
-                                                                                ? Colors.red.shade600
-                                                                                : Colors.green.shade600,
+                                                                                FontWeight.w700,
+                                                                            color:
+                                                                                Colors.white,
                                                                           ),
                                                                         ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
+                                                                      ),
+                                                                    // Sub-status with icon
+                                                                    if (controller.taskAssigneesList[i]
+                                                                            [
+                                                                            'sub_status'] !=
+                                                                        null)
+                                                                      Padding(
+                                                                        padding: const EdgeInsets
+                                                                            .only(
+                                                                            left:
+                                                                                6),
+                                                                        child:
+                                                                            Row(
+                                                                          mainAxisSize:
+                                                                              MainAxisSize.min,
+                                                                          children: [
+                                                                            Icon(
+                                                                              (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name) ? Icons.warning_rounded : Icons.check_circle_rounded,
+                                                                              size: 12,
+                                                                              color: (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name) ? Colors.red.shade600 : Colors.green.shade600,
+                                                                            ),
+                                                                            const SizedBox(width: 4),
+                                                                            Text(
+                                                                              controller.taskAssigneesList[i]['sub_status'].toString(),
+                                                                              style: TextStyle(
+                                                                                fontSize: 11,
+                                                                                fontWeight: FontWeight.w600,
+                                                                                color: (controller.taskAssigneesList[i]['sub_status'] == HomeOptions.OVERDUE.name || controller.taskAssigneesList[i]['sub_status'] == HomeOptions.DELAYED.name) ? Colors.red.shade600 : Colors.green.shade600,
+                                                                              ),
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                  ],
+                                                                ),
                                                               ],
                                                             ),
                                                           ),
-                                                          // Remove button - Commented out
-                                                          /*if (controller
+                                                          // Remove button
+                                                          if (controller
                                                                       .taskDetailStatus
                                                                       .value !=
                                                                   TaskStatus
@@ -692,19 +793,137 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                                     .loadAssignRemoveApi) {
                                                                   return;
                                                                 }
-                                                                controller
-                                                                    .setRemovedIndex(
-                                                                        i);
-                                                                controller
-                                                                    .taskRemoveAssignedUser(
-                                                                  controller
-                                                                          .taskAssigneesList[i]
-                                                                      [
-                                                                      'user_id'],
-                                                                  controller
-                                                                          .taskAssigneesList[
-                                                                      i]['name'],
-                                                                  i,
+
+                                                                // Show confirmation dialog
+                                                                showDialog(
+                                                                  context:
+                                                                      context,
+                                                                  builder:
+                                                                      (BuildContext
+                                                                          context) {
+                                                                    return Dialog(
+                                                                      shape:
+                                                                          RoundedRectangleBorder(
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(20),
+                                                                      ),
+                                                                      child:
+                                                                          Padding(
+                                                                        padding: const EdgeInsets
+                                                                            .all(
+                                                                            24.0),
+                                                                        child:
+                                                                            Column(
+                                                                          mainAxisSize:
+                                                                              MainAxisSize.min,
+                                                                          children: [
+                                                                            Container(
+                                                                              width: 80,
+                                                                              height: 80,
+                                                                              decoration: BoxDecoration(
+                                                                                gradient: const LinearGradient(
+                                                                                  begin: Alignment(0.707, -0.707),
+                                                                                  end: Alignment(-0.707, 0.707),
+                                                                                  colors: [
+                                                                                    Color(0xFFEF4444),
+                                                                                    Color(0xFFDC2626),
+                                                                                  ],
+                                                                                ),
+                                                                                shape: BoxShape.circle,
+                                                                              ),
+                                                                              child: const Icon(
+                                                                                Icons.delete_outline_rounded,
+                                                                                color: Colors.white,
+                                                                                size: 40,
+                                                                              ),
+                                                                            ),
+                                                                            const SizedBox(height: 24),
+                                                                            Text(
+                                                                              'Do you want to remove this member from the task?',
+                                                                              style: MyStyles.medium14.copyWith(
+                                                                                color: AppColor.titleText,
+                                                                              ),
+                                                                              textAlign: TextAlign.center,
+                                                                            ),
+                                                                            const SizedBox(height: 24),
+                                                                            Row(
+                                                                              children: [
+                                                                                Expanded(
+                                                                                  child: OutlinedButton(
+                                                                                    onPressed: () {
+                                                                                      Get.back();
+                                                                                    },
+                                                                                    style: OutlinedButton.styleFrom(
+                                                                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                                                                      side: BorderSide(
+                                                                                        color: AppColor.greyLightText.withOpacity(0.3),
+                                                                                      ),
+                                                                                      shape: RoundedRectangleBorder(
+                                                                                        borderRadius: BorderRadius.circular(12),
+                                                                                      ),
+                                                                                    ),
+                                                                                    child: Text(
+                                                                                      'No',
+                                                                                      style: MyStyles.semiBold14.copyWith(
+                                                                                        color: AppColor.titleText,
+                                                                                      ),
+                                                                                    ),
+                                                                                  ),
+                                                                                ),
+                                                                                const SizedBox(width: 12),
+                                                                                Expanded(
+                                                                                  child: ElevatedButton(
+                                                                                    onPressed: () {
+                                                                                      Get.back();
+                                                                                      controller.setRemovedIndex(i);
+                                                                                      controller.taskRemoveAssignedUser(
+                                                                                        int.parse(controller.taskAssigneesList[i]['user_id'].toString()),
+                                                                                        controller.taskAssigneesList[i]['name'],
+                                                                                        i,
+                                                                                      );
+                                                                                    },
+                                                                                    style: ElevatedButton.styleFrom(
+                                                                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                                                                      backgroundColor: Colors.transparent,
+                                                                                      shadowColor: Colors.transparent,
+                                                                                      shape: RoundedRectangleBorder(
+                                                                                        borderRadius: BorderRadius.circular(12),
+                                                                                      ),
+                                                                                    ).copyWith(
+                                                                                      backgroundColor: MaterialStateProperty.all(Colors.transparent),
+                                                                                    ),
+                                                                                    child: Ink(
+                                                                                      decoration: BoxDecoration(
+                                                                                        gradient: const LinearGradient(
+                                                                                          begin: Alignment(0.707, -0.707),
+                                                                                          end: Alignment(-0.707, 0.707),
+                                                                                          colors: [
+                                                                                            Color(0xFFEF4444),
+                                                                                            Color(0xFFDC2626),
+                                                                                          ],
+                                                                                        ),
+                                                                                        borderRadius: BorderRadius.circular(12),
+                                                                                      ),
+                                                                                      child: Container(
+                                                                                        alignment: Alignment.center,
+                                                                                        padding: const EdgeInsets.symmetric(vertical: 14),
+                                                                                        child: Text(
+                                                                                          'Yes',
+                                                                                          style: MyStyles.semiBold14.copyWith(
+                                                                                            color: Colors.white,
+                                                                                          ),
+                                                                                        ),
+                                                                                      ),
+                                                                                    ),
+                                                                                  ),
+                                                                                ),
+                                                                              ],
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                    );
+                                                                  },
                                                                 );
                                                               },
                                                               child: Container(
@@ -774,7 +993,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                                             16,
                                                                       ),
                                                               ),
-                                                            ),*/
+                                                            ),
                                                           if (controller
                                                                       .taskDetailStatus
                                                                       .value ==
@@ -831,57 +1050,81 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                             );
                                           });
                                         });
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        begin: Alignment(0.707, -0.707),
-                                        end: Alignment(-0.707, 0.707),
-                                        colors: [
-                                          Color(0xFFD946EF),
-                                          Color(0xFFEC4899),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFD946EF)
-                                              .withOpacity(0.25),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 3),
-                                        ),
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment(0.707, -0.707),
+                                      end: Alignment(-0.707, 0.707),
+                                      colors: [
+                                        Color(0xFFD946EF),
+                                        Color(0xFFEC4899),
                                       ],
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFD946EF)
+                                            .withOpacity(0.25),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Check if workflow task
+                                      if (taskDetailController
+                                              .taskDetailResponse
+                                              .value
+                                              .data
+                                              ?.task
+                                              ?.taskAssigneeType ==
+                                          "workflow")
+                                        Icon(
+                                          Icons.account_tree_rounded,
+                                          color: AppColor.white,
+                                          size: 18,
+                                        )
+                                      else
                                         Icon(
                                           Icons.people_rounded,
                                           color: AppColor.white,
                                           size: 18,
                                         ),
-                                        const SizedBox(width: 4),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: AppColor.white,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                          child: Text(
-                                            '${taskDetailController.taskAssigneesList.length}',
-                                            style: MyStyles.semiBold12.copyWith(
-                                              color: AppColor.appPrimary,
-                                            ),
+                                      const SizedBox(width: 4),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.white,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          // Show workflow steps count or assignees count
+                                          taskDetailController
+                                                      .taskDetailResponse
+                                                      .value
+                                                      .data
+                                                      ?.task
+                                                      ?.taskAssigneeType ==
+                                                  "workflow"
+                                              ? '${taskDetailController.workflowTaskDetail.value?.data?.workflow?.totalSteps ?? 0}'
+                                              : '${taskDetailController.taskAssigneesList.length}',
+                                          style: MyStyles.semiBold12.copyWith(
+                                            color: AppColor.appPrimary,
                                           ),
                                         ),
-                                        const SizedBox(width: 4),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
                                   ),
-                                )
+                                ),
+                              )
                             ],
                           ),
                         ),
@@ -972,9 +1215,89 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 "",
                             trimLines: 8),
                         const SizedBox(
+                          height: 16,
+                        ),
+                        // Task Reporter Section
+                        if (taskDetailController.taskDetailResponse.value.data
+                                ?.task?.createdByUser !=
+                            null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF22C55E).withOpacity(0.05),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color:
+                                    const Color(0xFF22C55E).withOpacity(0.15),
+                                width: 1,
+                              ),
+                            ),
+                            child: RichText(
+                              text: TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'Task Reporter: ',
+                                    style: MyStyles.medium13.copyWith(
+                                      color: const Color(0xFF16A34A),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: (taskDetailController
+                                                    .taskDetailResponse
+                                                    .value
+                                                    .data
+                                                    ?.task
+                                                    ?.createdByUser
+                                                    ?.name
+                                                    ?.capitalize ??
+                                                'Unknown')
+                                            .capitalize ??
+                                        'Unknown',
+                                    style: MyStyles.medium13.copyWith(
+                                      color: const Color(0xFF2D3748),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: () {
+                                      String role = taskDetailController
+                                              .taskDetailResponse
+                                              .value
+                                              .data
+                                              ?.task
+                                              ?.createdByUser
+                                              ?.role
+                                              ?.toString() ??
+                                          '';
+                                      return role.isNotEmpty ? ' ($role)' : '';
+                                    }(),
+                                    style: MyStyles.medium12.copyWith(
+                                      color: const Color(0xFF718096),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        const SizedBox(
                           height: 20,
                         ),
+                        if (taskDetailController.taskDetailResponse.value.data!
+                            .task!.taskImage!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'Attachments',
+                              style: MyStyles.semiBold12.copyWith(
+                                color: AppColor.greyText,
+                              ),
+                            ),
+                          ),
                         Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
                           children: [
                             for (int i = 0;
                                 i <
@@ -1254,13 +1577,24 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                 .data!
                                                 .comment![i]
                                                 .commentAttachment!
-                                                .isNotEmpty)
+                                                .isNotEmpty) ...[
                                               Padding(
                                                 padding: const EdgeInsets.only(
                                                     top: 8),
+                                                child: Text(
+                                                  'Attachments',
+                                                  style: MyStyles.semiBold12
+                                                      .copyWith(
+                                                    color: AppColor.greyText,
+                                                  ),
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: 6),
                                                 child: Wrap(
-                                                  spacing: 6,
-                                                  runSpacing: 6,
+                                                  spacing: 4,
+                                                  runSpacing: 4,
                                                   children: [
                                                     for (int index = 0;
                                                         index <
@@ -1281,86 +1615,97 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                                   index]
                                                               .commentAttachment !=
                                                           null)
-                                                        InkWell(
-                                                          onTap: () async {
-                                                            final fileUrl = taskDetailController
-                                                                .taskDetailResponse
-                                                                .value!
-                                                                .data!
-                                                                .comment![i]
-                                                                .commentAttachment![
-                                                                    index]
-                                                                .commentAttachment!;
-
-                                                            final fileExtension =
-                                                                fileUrl
-                                                                    .split(".")
-                                                                    .last
-                                                                    .toLowerCase();
-
-                                                            // Check if it's an image
-                                                            if (fileExtension == ImageType.png.name.toString() ||
-                                                                fileExtension ==
+                                                        (taskDetailController
+                                                                        .taskDetailResponse
+                                                                        .value!
+                                                                        .data!
+                                                                        .comment![
+                                                                            i]
+                                                                        .commentAttachment![
+                                                                            index]
+                                                                        .commentAttachment!
+                                                                        .split(
+                                                                            ".")
+                                                                        .last
+                                                                        .toLowerCase() ==
+                                                                    ImageType
+                                                                        .png
+                                                                        .name
+                                                                        .toString() ||
+                                                                taskDetailController
+                                                                        .taskDetailResponse
+                                                                        .value!
+                                                                        .data!
+                                                                        .comment![
+                                                                            i]
+                                                                        .commentAttachment![
+                                                                            index]
+                                                                        .commentAttachment!
+                                                                        .split(
+                                                                            ".")
+                                                                        .last
+                                                                        .toLowerCase() ==
                                                                     ImageType
                                                                         .jpg
                                                                         .name
                                                                         .toString() ||
-                                                                fileExtension ==
+                                                                taskDetailController
+                                                                        .taskDetailResponse
+                                                                        .value!
+                                                                        .data!
+                                                                        .comment![
+                                                                            i]
+                                                                        .commentAttachment![
+                                                                            index]
+                                                                        .commentAttachment!
+                                                                        .split(
+                                                                            ".")
+                                                                        .last
+                                                                        .toLowerCase() ==
                                                                     ImageType
                                                                         .jpeg
                                                                         .name
-                                                                        .toString()) {
-                                                              // Show image in dialog
-                                                              showZoomImgDialogWidget(
-                                                                context,
-                                                                fileUrl,
-                                                              );
-                                                            } else {
-                                                              // Open non-image files in browser
-                                                              final Uri url =
-                                                                  Uri.parse(
-                                                                      fileUrl);
-                                                              try {
-                                                                await launchUrl(
-                                                                    url,
-                                                                    mode: LaunchMode
-                                                                        .externalApplication);
-                                                              } catch (e) {
-                                                                print(
-                                                                    'Could not launch URL: ${url.toString()}, Error: $e');
-                                                                CustomToast
-                                                                    .instance
-                                                                    .showMsg(
-                                                                        'Could not open link');
-                                                              }
-                                                            }
-                                                          },
-                                                          child: Container(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .symmetric(
-                                                                    horizontal:
-                                                                        10,
-                                                                    vertical:
-                                                                        6),
-                                                            decoration:
-                                                                BoxDecoration(
-                                                              color: AppColor
-                                                                  .appPrimary
-                                                                  .withOpacity(
-                                                                      0.08),
-                                                              borderRadius:
-                                                                  BorderRadius
-                                                                      .circular(
-                                                                          16),
-                                                            ),
-                                                            child: Row(
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .min,
-                                                              children: [
-                                                                Icon(
-                                                                  _getFileIcon(taskDetailController
+                                                                        .toString())
+                                                            ? TooltipWidget(
+                                                                width: 45,
+                                                                imgUrl: taskDetailController
+                                                                    .taskDetailResponse
+                                                                    .value!
+                                                                    .data!
+                                                                    .comment![i]
+                                                                    .commentAttachment![
+                                                                        index]
+                                                                    .commentAttachment!,
+                                                                isImg: true,
+                                                                onClick: () {
+                                                                  showZoomImgDialogWidget(
+                                                                    context,
+                                                                    taskDetailController
+                                                                        .taskDetailResponse
+                                                                        .value!
+                                                                        .data!
+                                                                        .comment![
+                                                                            i]
+                                                                        .commentAttachment![
+                                                                            index]
+                                                                        .commentAttachment!,
+                                                                  );
+                                                                },
+                                                              )
+                                                            : TooltipWidget(
+                                                                width: 45,
+                                                                imgUrl: taskDetailController
+                                                                    .taskDetailResponse
+                                                                    .value!
+                                                                    .data!
+                                                                    .comment![i]
+                                                                    .commentAttachment![
+                                                                        index]
+                                                                    .commentAttachment!,
+                                                                isImg: false,
+                                                                onClick:
+                                                                    () async {
+                                                                  final Uri url = Uri.parse(taskDetailController
                                                                       .taskDetailResponse
                                                                       .value!
                                                                       .data!
@@ -1368,54 +1713,26 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                                           i]
                                                                       .commentAttachment![
                                                                           index]
-                                                                      .commentAttachment!
-                                                                      .split(
-                                                                          ".")
-                                                                      .last
-                                                                      .toLowerCase()),
-                                                                  size: 16,
-                                                                  color: AppColor
-                                                                      .appPrimary,
-                                                                ),
-                                                                const SizedBox(
-                                                                    width: 6),
-                                                                Text(
-                                                                  taskDetailController
-                                                                          .taskDetailResponse
-                                                                          .value
-                                                                          .data!
-                                                                          .comment![
-                                                                              i]
-                                                                          .commentAttachment![
-                                                                              index]
-                                                                          .commentAttachment!
-                                                                          .split(
-                                                                              "/")
-                                                                          .last
-                                                                          .split(
-                                                                              "_")
-                                                                          .last
-                                                                          .substring(
-                                                                              0,
-                                                                              15) +
-                                                                      "...",
-                                                                  style: MyStyles
-                                                                      .medium12
-                                                                      .copyWith(
-                                                                          color:
-                                                                              AppColor.appPrimary),
-                                                                  maxLines: 1,
-                                                                  overflow:
-                                                                      TextOverflow
-                                                                          .ellipsis,
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
+                                                                      .commentAttachment!);
+                                                                  try {
+                                                                    await launchUrl(
+                                                                        url,
+                                                                        mode: LaunchMode
+                                                                            .externalApplication);
+                                                                  } catch (e) {
+                                                                    print(
+                                                                        'Could not launch URL: ${url.toString()}, Error: $e');
+                                                                    CustomToast
+                                                                        .instance
+                                                                        .showMsg(
+                                                                            'Could not open link');
+                                                                  }
+                                                                },
+                                                              ),
                                                   ],
                                                 ),
                                               ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -1542,8 +1859,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   : (taskDetailController.taskDetailResponse.value.data !=
                               null &&
                           taskDetailController.taskDetailStatus.value !=
-                              TaskStatus.COMPLETED.name &&
-                          Globals.isPrimary)
+                              TaskStatus.COMPLETED.name)
                       ? Padding(
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Row(
@@ -1678,163 +1994,93 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                               const SizedBox(width: 12),
                               // Complete Task FAB
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {
-                                    showDialog(
-                                      context: context,
-                                      builder: (BuildContext context) {
-                                        return Dialog(
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(20),
-                                          ),
-                                          child: Container(
-                                            padding: const EdgeInsets.all(24),
-                                            decoration: BoxDecoration(
+                              if (!taskDetailController.isCreatedByMe.value)
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (BuildContext context) {
+                                          return Dialog(
+                                            shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(20),
-                                              color: Colors.white,
                                             ),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.all(16),
-                                                  decoration: BoxDecoration(
-                                                    gradient:
-                                                        const LinearGradient(
-                                                      begin: Alignment(
-                                                          0.707, -0.707),
-                                                      end: Alignment(
-                                                          -0.707, 0.707),
-                                                      colors: [
-                                                        Color(0xFFD946EF),
-                                                        Color(0xFFEC4899),
-                                                      ],
-                                                    ),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: const Icon(
-                                                    Icons.check_circle_outline,
-                                                    color: Colors.white,
-                                                    size: 48,
-                                                  ),
-                                                ),
-                                                // const SizedBox(height: 20),
-                                                // Text(
-                                                //   'Complete Task?',
-                                                //   style: MyStyles.semiBold18
-                                                //       .copyWith(
-                                                //     color: AppColor.titleText,
-                                                //   ),
-                                                // ),
-                                                const SizedBox(height: 12),
-                                                Text(
-                                                  'Are you sure you want to mark this task as completed?',
-                                                  style: MyStyles.normal16
-                                                      .copyWith(
-                                                    color:
-                                                        AppColor.greyLightText,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                                const SizedBox(height: 24),
-                                                Row(
-                                                  children: [
-                                                    Expanded(
-                                                      child: OutlinedButton(
-                                                        onPressed: () {
-                                                          Get.back();
-                                                        },
-                                                        style: OutlinedButton
-                                                            .styleFrom(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  vertical: 12),
-                                                          side: BorderSide(
-                                                            color: AppColor
-                                                                .greyLightText
-                                                                .withOpacity(
-                                                                    0.3),
-                                                          ),
-                                                          shape:
-                                                              RoundedRectangleBorder(
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        12),
-                                                          ),
-                                                        ),
-                                                        child: Text(
-                                                          'No',
-                                                          style: MyStyles
-                                                              .semiBold14
-                                                              .copyWith(
-                                                            color: AppColor
-                                                                .titleText,
-                                                          ),
-                                                        ),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(24),
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                color: Colors.white,
+                                              ),
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            16),
+                                                    decoration: BoxDecoration(
+                                                      gradient:
+                                                          const LinearGradient(
+                                                        begin: Alignment(
+                                                            0.707, -0.707),
+                                                        end: Alignment(
+                                                            -0.707, 0.707),
+                                                        colors: [
+                                                          Color(0xFFD946EF),
+                                                          Color(0xFFEC4899),
+                                                        ],
                                                       ),
+                                                      shape: BoxShape.circle,
                                                     ),
-                                                    const SizedBox(width: 12),
-                                                    Expanded(
-                                                      child: Container(
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          gradient:
-                                                              const LinearGradient(
-                                                            begin: Alignment(
-                                                                0.707, -0.707),
-                                                            end: Alignment(
-                                                                -0.707, 0.707),
-                                                            colors: [
-                                                              Color(0xFFD946EF),
-                                                              Color(0xFFEC4899),
-                                                            ],
-                                                          ),
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(12),
-                                                        ),
-                                                        child: ElevatedButton(
+                                                    child: const Icon(
+                                                      Icons
+                                                          .check_circle_outline,
+                                                      color: Colors.white,
+                                                      size: 48,
+                                                    ),
+                                                  ),
+                                                  // const SizedBox(height: 20),
+                                                  // Text(
+                                                  //   'Complete Task?',
+                                                  //   style: MyStyles.semiBold18
+                                                  //       .copyWith(
+                                                  //     color: AppColor.titleText,
+                                                  //   ),
+                                                  // ),
+                                                  const SizedBox(height: 12),
+                                                  Text(
+                                                    'Are you sure you want to mark this task as completed?',
+                                                    style: MyStyles.normal16
+                                                        .copyWith(
+                                                      color: AppColor
+                                                          .greyLightText,
+                                                    ),
+                                                    textAlign: TextAlign.center,
+                                                  ),
+                                                  const SizedBox(height: 24),
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: OutlinedButton(
                                                           onPressed: () {
                                                             Get.back();
-                                                            taskDetailController
-                                                                .statusUpdate(
-                                                                    int.parse(
-                                                                      taskDetailController
-                                                                          .taskDetailResponse
-                                                                          .value
-                                                                          .data!
-                                                                          .task_id
-                                                                          .toString(),
-                                                                    ),
-                                                                    taskDetailController
-                                                                        .taskDetailResponse
-                                                                        .value
-                                                                        .data!
-                                                                        .task_schedule_id
-                                                                        .toString(),
-                                                                    status: TaskStatus
-                                                                        .COMPLETED
-                                                                        .name);
                                                           },
-                                                          style: ElevatedButton
+                                                          style: OutlinedButton
                                                               .styleFrom(
-                                                            backgroundColor:
-                                                                Colors
-                                                                    .transparent,
-                                                            shadowColor: Colors
-                                                                .transparent,
                                                             padding:
                                                                 const EdgeInsets
                                                                     .symmetric(
                                                                     vertical:
                                                                         12),
+                                                            side: BorderSide(
+                                                              color: AppColor
+                                                                  .greyLightText
+                                                                  .withOpacity(
+                                                                      0.3),
+                                                            ),
                                                             shape:
                                                                 RoundedRectangleBorder(
                                                               borderRadius:
@@ -1844,59 +2090,139 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                                             ),
                                                           ),
                                                           child: Text(
-                                                            'Yes',
+                                                            'No',
                                                             style: MyStyles
                                                                 .semiBold14
                                                                 .copyWith(
-                                                              color:
-                                                                  Colors.white,
+                                                              color: AppColor
+                                                                  .titleText,
                                                             ),
                                                           ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
+                                                      const SizedBox(width: 12),
+                                                      Expanded(
+                                                        child: Container(
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            gradient:
+                                                                const LinearGradient(
+                                                              begin: Alignment(
+                                                                  0.707,
+                                                                  -0.707),
+                                                              end: Alignment(
+                                                                  -0.707,
+                                                                  0.707),
+                                                              colors: [
+                                                                Color(
+                                                                    0xFFD946EF),
+                                                                Color(
+                                                                    0xFFEC4899),
+                                                              ],
+                                                            ),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        12),
+                                                          ),
+                                                          child: ElevatedButton(
+                                                            onPressed: () {
+                                                              Get.back();
+                                                              taskDetailController
+                                                                  .statusUpdate(
+                                                                      int.parse(
+                                                                        taskDetailController
+                                                                            .taskDetailResponse
+                                                                            .value
+                                                                            .data!
+                                                                            .task_id
+                                                                            .toString(),
+                                                                      ),
+                                                                      taskDetailController
+                                                                          .taskDetailResponse
+                                                                          .value
+                                                                          .data!
+                                                                          .task_schedule_id
+                                                                          .toString(),
+                                                                      status: TaskStatus
+                                                                          .COMPLETED
+                                                                          .name);
+                                                            },
+                                                            style:
+                                                                ElevatedButton
+                                                                    .styleFrom(
+                                                              backgroundColor:
+                                                                  Colors
+                                                                      .transparent,
+                                                              shadowColor: Colors
+                                                                  .transparent,
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                      vertical:
+                                                                          12),
+                                                              shape:
+                                                                  RoundedRectangleBorder(
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            12),
+                                                              ),
+                                                            ),
+                                                            child: Text(
+                                                              'Yes',
+                                                              style: MyStyles
+                                                                  .semiBold14
+                                                                  .copyWith(
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
                                             ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                    borderRadius: BorderRadius.circular(28),
+                                    child: Container(
+                                      width: 56,
+                                      height: 56,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          begin: Alignment(0.707, -0.707),
+                                          end: Alignment(-0.707, 0.707),
+                                          colors: [
+                                            Color(0xFFD946EF),
+                                            Color(0xFFEC4899),
+                                          ],
+                                        ),
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFFD946EF)
+                                                .withOpacity(0.4),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
                                           ),
-                                        );
-                                      },
-                                    );
-                                  },
-                                  borderRadius: BorderRadius.circular(28),
-                                  child: Container(
-                                    width: 56,
-                                    height: 56,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        begin: Alignment(0.707, -0.707),
-                                        end: Alignment(-0.707, 0.707),
-                                        colors: [
-                                          Color(0xFFD946EF),
-                                          Color(0xFFEC4899),
                                         ],
                                       ),
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFD946EF)
-                                              .withOpacity(0.4),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.check_rounded,
+                                          color: Colors.white,
+                                          size: 26,
                                         ),
-                                      ],
-                                    ),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        color: Colors.white,
-                                        size: 26,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
                         )
@@ -1959,11 +2285,34 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
+  Color _getAssigneeStatusColor(String status) {
+    switch (status) {
+      case 'COMPLETED':
+        return Colors.green.shade600;
+      case 'ONGOING':
+      case 'IN_PROGRESS':
+        return Colors.orange.shade600;
+      case 'NOT_STARTED':
+        return Colors.blue.shade600;
+      case 'OVERDUE':
+      case 'DELAYED':
+        return Colors.red.shade600;
+      case 'CLOSED':
+        return Colors.grey.shade600;
+      default:
+        return AppColor.appPrimary;
+    }
+  }
+
   @override
   void dispose() {
-    // TODO: implement dispose
     super.dispose();
+    // Reset page to 1 when leaving detail screen
     taskDetailController.page = 1;
-    taskDetailController.getTaskData();
+    if (taskDetailController.isCreatedByMe.value) {
+      taskDetailController.getTaskData(createdBy: Globals.userId.toString());
+    } else {
+      taskDetailController.getTaskData();
+    }
   }
 }

@@ -213,7 +213,7 @@ class _AssignToScreenState extends State<AssignToScreen>
               textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration(
                   border: InputBorder.none,
-                  hintText: 'Search assign users...',
+                  hintText: 'Search by name/username',
                   hintStyle: TextStyle(
                       height: 0.5,
                       color: AppColor.greyLightText.withOpacity(0.8)),
@@ -506,7 +506,7 @@ class _AssignToScreenState extends State<AssignToScreen>
                                     const SizedBox(width: 4),
                                     Text(
                                       user.assigned
-                                          ? 'Assigned'
+                                          ? 'Already Assigned'
                                           : MyStrings.assignNow,
                                       style: const TextStyle(
                                         fontSize: 11,

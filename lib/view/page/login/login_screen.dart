@@ -62,8 +62,8 @@ class _LoginScreenState extends State<LoginScreen>
       loginScreenController.passwordController.clear();
       loginScreenController.usernameController = TextEditingController();
       loginScreenController.passwordController = TextEditingController();
-      loginScreenController.usernameController.text = "man010";
-      loginScreenController.passwordController.text = "Light@123";
+      loginScreenController.usernameController.text = "Ashlee@gmail.com";
+      loginScreenController.passwordController.text = "Secure@07";
 
       // loginScreenController.usernameController.text = "";
       // loginScreenController.passwordController.text = "";

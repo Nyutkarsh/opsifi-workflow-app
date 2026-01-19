@@ -4,12 +4,13 @@ import 'dart:developer';
 import 'package:bkd_flutter/model/response/login/login_model.dart';
 import 'package:bkd_flutter/routes/app_routes.dart';
 import 'package:bkd_flutter/service/endpoints.dart';
+import 'package:bkd_flutter/service/firebase_messaging_service.dart';
 import 'package:bkd_flutter/utils/global.dart';
 import 'package:bkd_flutter/utils/strings.dart';
 import 'package:bkd_flutter/view/widget/custom_toast.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginVerifyController extends GetxController {
@@ -90,9 +91,11 @@ class LoginVerifyController extends GetxController {
         await prefs.setString('role', Globals.role);
         await prefs.setString('userId', Globals.userId);
 
+        // Subscribe to Firebase Cloud Messaging topics
+        await _subscribeToFCMTopics();
+
         loading = false;
         update();
-
         // Navigate to dashboard
         await Future.delayed(const Duration(milliseconds: 500));
         Get.offAllNamed(AppRoutes.mainScreen);
@@ -159,6 +162,39 @@ class LoginVerifyController extends GetxController {
         Globals.isPrimary = false;
       }
       Get.offAllNamed(AppRoutes.mainScreen);
+    }
+  }
+
+  Future<void> _subscribeToFCMTopics() async {
+    try {
+      // Skip topic subscription on web
+      if (kIsWeb) {
+        print('🌐 Running on Web - Skipping FCM topic subscription');
+        return;
+      }
+
+      // Use the new Firebase messaging service
+      await FirebaseMessagingService().subscribeToTopics(
+        tenantId: Globals.tenantId,
+        userId: Globals.userId,
+      );
+    } catch (e) {
+      print('❌ Error in FCM topic subscription process: $e');
+
+      // Handle specific Firebase errors
+      if (e.toString().contains('SERVICE_NOT_AVAILABLE')) {
+        print(
+            '🔧 Google Play Services not available. FCM notifications will not work.');
+        print(
+            '💡 This is common on emulators or devices without Google Play Services.');
+      } else if (e.toString().contains('NETWORK_ERROR')) {
+        print('🌐 Network error. Check internet connectivity.');
+      } else if (e.toString().contains('INVALID_PARAMETERS')) {
+        print('⚙️ Invalid Firebase configuration. Check your setup.');
+      }
+
+      // Don't throw the error to prevent app crash
+      // The app should continue working without FCM notifications
     }
   }
 }

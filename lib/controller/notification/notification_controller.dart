@@ -78,7 +78,12 @@ class NotificationController extends GetxController implements GetxService {
       // var url = "${EndPoints.notificationList}?page=$page&pageSize=$pageSize";
       var newUrl =
           addStoreIdWithApi(url, isAmpersand: true, date: date ?? Globals.date);
-      print('newUrl-------------------------------2 ${newUrl}');
+
+      print('====== API REQUEST: getNotificationListData ======');
+      print('URL: $newUrl');
+      print('Headers: ${Globals.headers}');
+      print('Page: $page, Time: $time, Date: ${date ?? Globals.date}');
+      print('==================================================');
 
       var response =
           await http.get(Uri.parse(newUrl), headers: Globals.headers);
@@ -116,7 +121,7 @@ class NotificationController extends GetxController implements GetxService {
             errorMessage = response.body;
           }
         }
-        ExceptionHandling().handleError(response.statusCode, errorMessage);
+        // ExceptionHandling().handleError(response.statusCode, errorMessage);
       }
       loadNotificationList = false;
       update();
@@ -146,6 +151,13 @@ class NotificationController extends GetxController implements GetxService {
       var newUrl =
           addStoreIdWithApi(url, isAmpersand: true, date: date ?? Globals.date);
 
+      print('====== API REQUEST: getNotificationBroadcastListAPI ======');
+      print('URL: $newUrl');
+      print('Headers: ${Globals.headers}');
+      print(
+          'Page: $broadNotificationPage, Time: $time, Date: ${date ?? Globals.date}');
+      print('======================================================');
+
       var response =
           await http.get(Uri.parse(newUrl), headers: Globals.headers);
 
@@ -169,17 +181,27 @@ class NotificationController extends GetxController implements GetxService {
         broadCastUnReadCount.value =
             broadCastListResponse.value!.data!.unreadCount!;
       } else {
-        // TODO: Uncomment when authentication is ready
-        // if (response.statusCode == 401 || response.statusCode == 403) {
-        //   Validator.logoutUser();
-        // }
-        if (response.statusCode == 401 || response.statusCode == 403) {
-          print('====== 401/403 ERROR in getBroadCastList ====== ');
-          print('API: $newUrl');
-          print('Status Code: ${response.statusCode}');
-          print('Response: ${response.body}');
-          print('Headers: ${Globals.headers}');
+        print('====== API ERROR in getNotificationBroadcastListAPI ======');
+        print('API: $newUrl');
+        print('Status Code: ${response.statusCode}');
+        print('Response: ${response.body}');
+        print('Headers: ${Globals.headers}');
+
+        // Check for database errors
+        if (response.body.contains('does not exist') ||
+            response.body.contains('column')) {
+          print('⚠️ DATABASE SCHEMA ERROR DETECTED');
+          print('This is a BACKEND issue - database column/table missing');
+          print('Contact backend team to fix database schema');
         }
+
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          print('🔒 AUTHENTICATION ERROR - Token may be invalid/expired');
+          // TODO: Uncomment when authentication is ready
+          // Validator.logoutUser();
+        }
+        print('=========================================================');
+
         ExceptionHandling().handleApiError(response, newUrl);
       }
       loadNotificationList = false;
@@ -224,12 +246,17 @@ class NotificationController extends GetxController implements GetxService {
   Future<void> getNotificationUnReadCount() async {
     var newUrl = addStoreIdWithApi(EndPoints.notificationUnreadCount);
     try {
+      print('====== API REQUEST: getNotificationUnReadCount ======');
+      print('URL: $newUrl');
+      print('Headers: ${Globals.headersJson}');
+      print('=====================================================');
+
       var response =
           await http.get(Uri.parse(newUrl), headers: Globals.headersJson);
       if (response.statusCode == 200) {
-        if (json.decode(response.body)["data"]['unreadCount'] != null) {
-          unReadCount.value = json.decode(response.body)["data"]['unreadCount'];
-        }
+        // if (json.decode(response.body)["data"]['unreadCount'] != null) {
+        //   unReadCount.value = json.decode(response.body)["data"]['unreadCount'];
+        // }
       } else {
         // TODO: Uncomment when authentication is ready
         // if (response.statusCode == 401 || response.statusCode == 403) {

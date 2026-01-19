@@ -303,7 +303,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           textAlignVertical: TextAlignVertical.center,
                           decoration: InputDecoration(
                               border: InputBorder.none,
-                              hintText: 'Search assign users...',
+                              hintText: 'Search here ..',
                               hintStyle: TextStyle(
                                   height: 0.5,
                                   color:

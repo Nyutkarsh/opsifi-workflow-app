@@ -1,17 +1,16 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:bkd_flutter/controller/login/login_controller.dart';
 import 'package:bkd_flutter/controller/main/main_controller.dart';
 import 'package:bkd_flutter/controller/notification/notification_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
 import 'package:bkd_flutter/service/background_service.dart';
 import 'package:bkd_flutter/service/background_service_bkd.dar.dart';
+import 'package:bkd_flutter/service/firebase_messaging_service.dart';
 import 'package:bkd_flutter/utils/colors.dart';
 import 'package:bkd_flutter/utils/enums.dart';
 import 'package:bkd_flutter/utils/global.dart';
 import 'package:bkd_flutter/utils/strings.dart';
 import 'package:bkd_flutter/utils/styles.dart';
 import 'package:bkd_flutter/utils/svg.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -37,17 +36,47 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
 
+    // Initialize Firebase Messaging Service
+    _initializeFirebaseMessaging();
+
     // WebSocketService().streamListener();
     // SchedulerBinding.instance
     //     .addPostFrameCallback((_) => WebSocketService().streamListener());
-    requestBatteryOptimization();
-    initializeService();
+
+    // Only call platform-specific features on mobile platforms
+    if (!kIsWeb) {
+      requestBatteryOptimization();
+      initializeService();
+    } else {
+      print(
+          '🌐 Web platform - Skipping battery optimization and foreground service');
+    }
+
     print('data====2 userid> ${Globals.userId.toString()}');
     notificationController.getNotificationUnReadCount();
     notificationController.getNotificationBroadcastListAPI();
   }
 
+  Future<void> _initializeFirebaseMessaging() async {
+    try {
+      // Ensure Firebase messaging is properly initialized
+      await FirebaseMessagingService().initialize();
+
+      // Note: Topic subscription is already handled in LoginVerifyController
+      // No need to subscribe again here to avoid duplicates
+      print('🔥 Firebase messaging service initialized in main screen');
+    } catch (e) {
+      print('❌ Error initializing Firebase messaging in main screen: $e');
+    }
+  }
+
   Future<void> _startForegroundTask() async {
+    // Skip foreground task on web
+    if (kIsWeb) {
+      print('🌐 Web platform - Skipping foreground task');
+      return;
+    }
+
     requestBatteryOptimization();
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
@@ -91,6 +120,12 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> requestBatteryOptimization() async {
+    // Skip battery optimization on web
+    if (kIsWeb) {
+      print('🌐 Web platform - Skipping battery optimization');
+      return;
+    }
+
     final isExempted =
         await FlutterForegroundTask.isIgnoringBatteryOptimizations;
     if (!isExempted) {

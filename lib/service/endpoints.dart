@@ -1,7 +1,7 @@
 class EndPoints {
-  // static const String mainUrl = 'http://192.168.29.32:9080';
-
-  static const String mainUrl = "https://api.opsifi.in";
+  static const String mainUrl = 'http://192.168.29.32:9080';
+  // static const String mainUrl = "https://ffaf358f13c7.ngrok-free.app";
+//   static const String mainUrl = "https://api.opsifi.in";
 
   static const String baseUrl = '${mainUrl}/workflow_api/api/v1/';
   static const String surveyBaseUrl = baseUrl;
@@ -52,6 +52,8 @@ class EndPoints {
   static const String taskList = "${baseUrl}task/list";
   static const String taskDetail = "${baseUrl}task/detail/";
   static const String taskAssignees = "${baseUrl}task/assignees/";
+  static const String workflowTaskDetails =
+      "${mainUrl}/workflow_api/bkdapp/api_controller/task/workflow-task-details";
   static const String taskAssignUser = "${baseUrl}task/task-assign-user";
   static const String taskStatusChange = "${baseUrl}task/task-status-change";
   static const String taskAssignUserRemove =
@@ -85,4 +87,6 @@ class EndPoints {
   static const String businessUserCategoryList =
       "${mainUrl}/api/user/business-user-category/list";
   static const String dynamicUserList = "${mainUrl}/api/user/user/list";
+  static const String workflowList =
+      "${mainUrl}/workflow_api/bkdapp/api_controller/task/workflow-list";
 }

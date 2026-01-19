@@ -178,7 +178,7 @@ class HomeScreenController extends GetxController {
           errorMessage = response.body;
         }
       }
-      ExceptionHandling().handleError(response.statusCode, errorMessage);
+      // ExceptionHandling().handleError(response.statusCode, errorMessage);
     }
   }
 

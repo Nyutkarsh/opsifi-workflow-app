@@ -1,8 +1,10 @@
 import 'dart:convert';
 
-BroadcastListModelResponse broadcastListModelResponseFromJson(String str) => BroadcastListModelResponse.fromJson(json.decode(str));
+BroadcastListModelResponse broadcastListModelResponseFromJson(String str) =>
+    BroadcastListModelResponse.fromJson(json.decode(str));
 
-String broadcastListModelResponseToJson(BroadcastListModelResponse data) => json.encode(data.toJson());
+String broadcastListModelResponseToJson(BroadcastListModelResponse data) =>
+    json.encode(data.toJson());
 
 class BroadcastListModelResponse {
   final int? status;
@@ -21,23 +23,24 @@ class BroadcastListModelResponse {
     this.err,
   });
 
-  factory BroadcastListModelResponse.fromJson(Map<String, dynamic> json) => BroadcastListModelResponse(
-    status: json["status"],
-    responseCode: json["responseCode"],
-    success: json["success"],
-    message: json["message"],
-    data:json["data"] == null ? null : Data.fromJson(json["data"]),
-    err: json["err"],
-  );
+  factory BroadcastListModelResponse.fromJson(Map<String, dynamic> json) =>
+      BroadcastListModelResponse(
+        status: json["status"],
+        responseCode: json["responseCode"],
+        success: json["success"],
+        message: json["message"],
+        data: json["data"] == null ? null : Data.fromJson(json["data"]),
+        err: json["err"],
+      );
 
   Map<String, dynamic> toJson() => {
-    "status": status,
-    "responseCode": responseCode,
-    "success": success,
-    "message": message,
-    "data": data?.toJson(),
-    "err": err,
-  };
+        "status": status,
+        "responseCode": responseCode,
+        "success": success,
+        "message": message,
+        "data": data?.toJson(),
+        "err": err,
+      };
 }
 
 class Data {
@@ -91,19 +94,19 @@ class Brodcasts {
 
   Brodcasts(
       {this.image,
-        this.uuid,
-        this.title,
-        this.message,
-        this.userId,
-        this.selectedOption,
-        this.brodcastType,
-        this.scheduleDateTime,
-        this.tags,
-        this.createdBy,
-        this.status,
-        this.createdAt,
-        this.updatedAt,
-        this.notification});
+      this.uuid,
+      this.title,
+      this.message,
+      this.userId,
+      this.selectedOption,
+      this.brodcastType,
+      this.scheduleDateTime,
+      this.tags,
+      this.createdBy,
+      this.status,
+      this.createdAt,
+      this.updatedAt,
+      this.notification});
 
   Brodcasts.fromJson(Map<String, dynamic> json) {
     if (json['image'] != null) {
@@ -209,22 +212,24 @@ class Notification {
 
   Notification(
       {this.id,
-        this.userId,
-        this.message,
-        this.userType,
-        this.isRead,
-        this.brodcastId,
-        this.storeId,
-        this.createdBy,
-        this.createdAt,
-        this.updatedAt});
+      this.userId,
+      this.message,
+      this.userType,
+      this.isRead,
+      this.brodcastId,
+      this.storeId,
+      this.createdBy,
+      this.createdAt,
+      this.updatedAt});
 
   Notification.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     userId = json['user_id'];
     message = json['message'];
     userType = json['user_type'];
-    isRead = json['is_read'];
+    isRead = json['is_read'] == null
+        ? null
+        : (json['is_read'] is bool ? json['is_read'] : json['is_read'] == 1);
     brodcastId = json['brodcast_id'];
     storeId = json['store_id'];
     createdBy = json['created_by'];
@@ -272,5 +277,3 @@ class Pagination {
     return data;
   }
 }
-
-

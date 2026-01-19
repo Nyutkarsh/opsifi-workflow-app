@@ -114,7 +114,7 @@ class IssuesController extends GetxController {
       }
     } catch (e) {
       print('ERROR in doFetchUploadIssueCommentFiles: $e');
-      CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
+      // CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
       log(e.toString());
     }
     return list;
@@ -687,7 +687,8 @@ class IssuesController extends GetxController {
       if (response.statusCode == 200) {
         isLoading.value = false;
         getIssuesDetailRef(issueDetailResponse.value!.data!.id.toString());
-        CustomToast.instance.showMsg(MyStrings.issueStatusUpdatedSuccessfully);
+        CustomToast.instance
+            .showMsg(MyStrings.issueStatusUpdatedSuccessfully, isSuccess: true);
       } else {
         isLoading.value = false;
         ExceptionHandling().handleApiError(response, newApi);

@@ -1,5 +1,6 @@
 package com.opsifi.app
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
@@ -12,29 +13,56 @@ class MainActivity: FlutterActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-//        val launcherClassName: String = "com.opsifi.in"
-//        val intent = Intent("android.intent.action.BADGE_COUNT_UPDATE")
-//        intent.putExtra("badge_count", 10)
-//        intent.putExtra("badge_count_package_name", context.getPackageName())
-//        intent.putExtra("badge_count_class_name", launcherClassName)
-//        context.sendBroadcast(intent)
-//        val badgeCount = 16
-//        Log.e("asdasd","loaed error note")
-//        ShortcutBadger.applyCount(this, badgeCount) //for 1.1.4+
-//        createNotificationChannel()
+        createNotificationChannels()
     }
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "foreground_service_channel"
-            val channelName = "Foreground Service Channel"
-            val importance = NotificationManager.IMPORTANCE_LOW
-            val channel = NotificationChannel(channelId, channelName, importance)
             val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(channel)
+            
+            // High importance channel for FCM notifications
+            val highImportanceChannel = NotificationChannel(
+                "high_importance_fcm_channel",
+                "High Importance FCM Notifications",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "This channel is used for important FCM notifications that should show as heads-up"
+                enableVibration(true)
+                setShowBadge(true)
+                enableLights(true)
+                lightColor = android.graphics.Color.BLUE
+                setBypassDnd(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            
+            // Foreground service channel
+            val foregroundChannel = NotificationChannel(
+                "foreground_service_channel",
+                "Foreground Service Channel",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "This channel is used for foreground service notifications"
+                enableVibration(false)
+                setShowBadge(false)
+            }
+            
+            // BKD specific channel
+            val bkdChannel = NotificationChannel(
+                "foreground_service_channel_bkd",
+                "BKD Foreground Service",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "This channel is used for BKD foreground service notifications"
+                enableVibration(false)
+                setShowBadge(false)
+            }
+
+            // Create all channels
+            notificationManager.createNotificationChannel(highImportanceChannel)
+            notificationManager.createNotificationChannel(foregroundChannel)
+            notificationManager.createNotificationChannel(bkdChannel)
+            
+            Log.d("MainActivity", "Notification channels created successfully")
         }
     }
-//    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-//        GeneratedPluginRegistrant.registerWith(flutterEngine)
-//    }
 }

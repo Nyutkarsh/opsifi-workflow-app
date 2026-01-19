@@ -70,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     now = pickedDate!;
     homeScreenController.getHomeData();
     homeScreenController.getWeekData();
-    taskDetailController.getTaskData();
+    taskDetailController.getTaskData(isRefresh: true);
   }
 
   TabController? tabController;
@@ -508,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               return CustomTask(
                                 taskList: displayTasks,
                                 isIrregular:
-                                    false, // Mixed list, use false as default
+                                    null, // Mixed list - let CustomTask handle individual task types
                               );
                             }),
                           ),

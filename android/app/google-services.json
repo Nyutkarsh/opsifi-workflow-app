@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "779951465804",
+    "project_id": "opsifi",
+    "storage_bucket": "opsifi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:779951465804:android:39417d6a2d9bca04be1be9",
+        "android_client_info": {
+          "package_name": "com.opsifi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0HiyyrM1zyrBIuXT9O_ezFsC9v1lW50c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -131,69 +131,69 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
             ),
           ),
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-        floatingActionButton: message["notification_type"] ==
-                NotificationType.notification.name
-            ? const SizedBox()
-            : Container(
-                margin: const EdgeInsets.symmetric(vertical: 10),
-                height: 40,
-                width: 150,
-                child: Obx(() {
-                  if (mainScreenController.selectedIndex.value == null) {
-                    return const SizedBox();
-                  }
-                  return SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: CustomElevatedButton(
-                      loading:
-                          taskDetailController.isLoadingNotificationApi.value,
-                      text: message["notification_type"] ==
-                              NotificationType.notification.name
-                          ? MyStrings.save
-                          : message["notification_type"] ==
-                                  NotificationType.event.name
-                              ? MyStrings.goToEvent
-                              : message["notification_type"] ==
-                                      NotificationType.issue.name
-                                  ? MyStrings.goToIssue
-                                  : message["notification_type"] ==
-                                          NotificationType.task.name
-                                      ? MyStrings.goToTask
-                                      : MyStrings.save,
-                      onPressed: () {
-                        print(message);
-                        if (message["notification_type"] ==
-                            NotificationType.event.name) {
-                          eventScreenController.updateAutherotyList(
-                              message["action_id"].toString());
-                          eventScreenController
-                              .getEventDetails(message["action_id"].toString());
-                          Get.toNamed(AppRoutes.eventDetailScreen,
-                                  arguments: message["action_id"])
-                              ?.then((onValue) {
-                            eventScreenController.getEventList();
-                          });
-                        } else if (message["notification_type"] ==
-                            NotificationType.issue.name) {
-                          issuesController
-                              .getIssuesDetail(message["action_id"].toString());
-                          Get.toNamed(AppRoutes.issueDetailScreen,
-                                  arguments: message["action_id"])
-                              ?.then((onValue) {
-                            issuesController.getIssuesList();
-                          });
-                        } else if (message["notification_type"] ==
-                            NotificationType.task.name) {
-                          taskDetailController.getTaskDetailForNotification(
-                              message["action_id"]);
-                        }
-                      },
-                    ),
-                  );
-                }),
-              ),
+        // floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        // floatingActionButton: message["notification_type"] ==
+        //         NotificationType.notification.name
+        //     ? const SizedBox()
+        //     : Container(
+        //         margin: const EdgeInsets.symmetric(vertical: 10),
+        //         height: 40,
+        //         width: 150,
+        //         child: Obx(() {
+        //           if (mainScreenController.selectedIndex.value == null) {
+        //             return const SizedBox();
+        //           }
+        //           return SizedBox(
+        //             width: double.infinity,
+        //             height: 50,
+        //             child: CustomElevatedButton(
+        //               loading:
+        //                   taskDetailController.isLoadingNotificationApi.value,
+        //               text: message["notification_type"] ==
+        //                       NotificationType.notification.name
+        //                   ? MyStrings.save
+        //                   : message["notification_type"] ==
+        //                           NotificationType.event.name
+        //                       ? MyStrings.goToEvent
+        //                       : message["notification_type"] ==
+        //                               NotificationType.issue.name
+        //                           ? MyStrings.goToIssue
+        //                           : message["notification_type"] ==
+        //                                   NotificationType.task.name
+        //                               ? MyStrings.goToTask
+        //                               : MyStrings.save,
+        //               onPressed: () {
+        //                 print(message);
+        //                 if (message["notification_type"] ==
+        //                     NotificationType.event.name) {
+        //                   eventScreenController.updateAutherotyList(
+        //                       message["action_id"].toString());
+        //                   eventScreenController
+        //                       .getEventDetails(message["action_id"].toString());
+        //                   Get.toNamed(AppRoutes.eventDetailScreen,
+        //                           arguments: message["action_id"])
+        //                       ?.then((onValue) {
+        //                     eventScreenController.getEventList();
+        //                   });
+        //                 } else if (message["notification_type"] ==
+        //                     NotificationType.issue.name) {
+        //                   issuesController
+        //                       .getIssuesDetail(message["action_id"].toString());
+        //                   Get.toNamed(AppRoutes.issueDetailScreen,
+        //                           arguments: message["action_id"])
+        //                       ?.then((onValue) {
+        //                     issuesController.getIssuesList();
+        //                   });
+        //                 } else if (message["notification_type"] ==
+        //                     NotificationType.task.name) {
+        //                   taskDetailController.getTaskDetailForNotification(
+        //                       message["action_id"]);
+        //                 }
+        //               },
+        //             ),
+        //           );
+        //         }),
+        //       ),
       ),
     );
   }

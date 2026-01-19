@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:bkd_flutter/service/websocket_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -22,6 +23,12 @@ void stopBackgroundService() {
 }
 
 Future<void> initializeService() async {
+  // Skip background service on web
+  if (kIsWeb) {
+    print('🌐 Web platform - Skipping background service initialization');
+    return;
+  }
+
   final service = FlutterBackgroundService();
   const AndroidNotificationChannel channel = AndroidNotificationChannel(
     notificationChannelId, // id

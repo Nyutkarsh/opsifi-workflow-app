@@ -9,6 +9,8 @@ import 'package:bkd_flutter/routes/app_routes.dart';
 import 'package:bkd_flutter/utils/enums.dart';
 import 'package:bkd_flutter/utils/global.dart';
 import 'package:dio/dio.dart';
+import 'package:bkd_flutter/service/firebase_messaging_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -127,6 +129,9 @@ class Validator {
   static void logoutUser() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
+    // Unsubscribe from Firebase Cloud Messaging topics
+    await _unsubscribeFromFCMTopics();
+
     // Remove all authentication data
     await prefs.remove("loginData");
     await prefs.remove("token");
@@ -212,7 +217,7 @@ class Validator {
 
   String checkTaskDetailStatus(
       TaskAssign? taskAssign, List<TaskAssignUser> taskAssignUser) {
-    if (Globals.userType == UserType.manager.name.toString()) {
+    if (Globals.userType == UserType.manager.name.toString() || true) {
       if (taskAssign == null) {
         return "";
       }
@@ -289,5 +294,25 @@ class Validator {
         new DateFormat("yyyy-MM-ddTHH:mm:ssZ").parseUTC(dateTime).toLocal();
 
     return DateFormat("hh:mm a").format(dateValue);
+  }
+
+  static Future<void> _unsubscribeFromFCMTopics() async {
+    try {
+      // Skip unsubscription on web
+      if (kIsWeb) {
+        print('🌐 Running on Web - Skipping FCM topic unsubscription');
+        return;
+      }
+
+      // Use the new Firebase messaging service
+      if (Globals.tenantId.isNotEmpty && Globals.userId.isNotEmpty) {
+        await FirebaseMessagingService().unsubscribeFromTopics(
+          tenantId: Globals.tenantId,
+          userId: Globals.userId,
+        );
+      }
+    } catch (e) {
+      print('❌ Error unsubscribing from FCM topics: $e');
+    }
   }
 }

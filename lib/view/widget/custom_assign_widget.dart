@@ -85,22 +85,22 @@ class CustomAssign extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            MyStrings.assignedUsers,
+                            '${MyStrings.assignedUsers} (${controller.taskAssigneesList.length})',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF2D3748),
                             ),
                           ),
-                          const SizedBox(height: 1),
-                          Text(
-                            '${controller.taskAssigneesList.length} team member(s)',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF718096),
-                            ),
-                          ),
+                          // const SizedBox(height: 1),
+                          // Text(
+                          //   '${controller.taskAssigneesList.length} team member(s)',
+                          //   style: const TextStyle(
+                          //     fontSize: 12,
+                          //     fontWeight: FontWeight.w500,
+                          //     color: Color(0xFF718096),
+                          //   ),
+                          // ),
                         ],
                       ),
                     ),

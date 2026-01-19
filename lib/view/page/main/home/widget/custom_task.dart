@@ -16,7 +16,7 @@ class CustomTask extends StatefulWidget {
       {required this.taskList, required this.isIrregular, super.key});
 
   final List<TasksItem> taskList;
-  final bool isIrregular;
+  final bool? isIrregular; // Made nullable to handle mixed lists
 
   @override
   State<CustomTask> createState() => _CustomTaskState();
@@ -36,64 +36,19 @@ class _CustomTaskState extends State<CustomTask> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Modern Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColor.appPrimary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.assignment_outlined,
-                    color: AppColor.appPrimary,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        MyStrings.todayTask,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2D3748),
-                          letterSpacing: 0.1,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "${widget.taskList.length} tasks available (showing ${widget.taskList.length > 2 ? 2 : widget.taskList.length})",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF718096),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          // Simple Heading
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
+            child: Text(
+              "Recent Tasks",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF2D3748),
+                letterSpacing: -0.3,
+              ),
             ),
           ),
-          const SizedBox(height: 16),
           // Task List - Show only first 3 tasks
           ListView.separated(
             physics: const NeverScrollableScrollPhysics(),
@@ -165,7 +120,11 @@ class _CustomTaskState extends State<CustomTask> {
   }
 
   Widget taskDetail(TasksItem data) {
-    if (!widget.isIrregular) {
+    // Determine if this specific task is irregular based on task_type
+    bool isTaskIrregular =
+        widget.isIrregular ?? (data.task_type?.toLowerCase() == 'irregular');
+
+    if (!isTaskIrregular) {
       // print(data.end_time!);
       // print(Validator().dateTimeFormatter(data.end_time!));
     }
@@ -181,7 +140,7 @@ class _CustomTaskState extends State<CustomTask> {
               onTap: () {
                 Get.toNamed(AppRoutes.taskDetailScreen, arguments: {
                   "task_id": data.id.toString(),
-                  "is_irregular": widget.isIrregular,
+                  "is_irregular": isTaskIrregular,
                   "task_schedule_id": data.task_schedule_id,
                   "task_type": data.task_type.toString(),
                 });
@@ -214,7 +173,7 @@ class _CustomTaskState extends State<CustomTask> {
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: widget.isIrregular
+                            color: isTaskIrregular
                                 ? Colors.orange.shade400
                                 : AppColor.appPrimary,
                             borderRadius: BorderRadius.circular(3),
@@ -259,7 +218,7 @@ class _CustomTaskState extends State<CustomTask> {
                         color: const Color(0xFFF7FAFC),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: widget.isIrregular
+                      child: isTaskIrregular
                           ? _buildIrregularTimeInfo(data)
                           : _buildRegularTimeInfo(data),
                     ),
@@ -296,7 +255,7 @@ class _CustomTaskState extends State<CustomTask> {
                 ],
               ),
               child: Text(
-                widget.isIrregular ? "Unroutine" : "Routine",
+                isTaskIrregular ? "Unroutine" : "Routine",
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,

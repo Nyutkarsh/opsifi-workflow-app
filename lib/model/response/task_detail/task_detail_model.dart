@@ -81,7 +81,9 @@ class Data {
           ? []
           : List<TaskAssignUser>.from(
               json["taskAssignUser"]!.map((x) => TaskAssignUser.fromJson(x))),
-      task_assign: TaskAssign.fromJson(json["task_assign"]),
+      task_assign: json["task_assign"] == null
+          ? null
+          : TaskAssign.fromJson(json["task_assign"]),
       comment: json["comment"] == null
           ? []
           : List<Comment>.from(
@@ -206,6 +208,9 @@ class TasksList {
   final String? intervalCustom;
   final bool? locationStatus;
   final List<TaskImage>? taskImage;
+  final int? createdBy;
+  final CreatedByUser? createdByUser;
+  final String? taskAssigneeType;
 
   TasksList(
       {this.taskName,
@@ -217,7 +222,10 @@ class TasksList {
       this.toTime,
       this.intervals,
       this.locationStatus,
-      this.intervalCustom});
+      this.intervalCustom,
+      this.createdBy,
+      this.createdByUser,
+      this.taskAssigneeType});
 
   factory TasksList.fromJson(Map<String, dynamic> json) => TasksList(
       taskName: json["task_name"],
@@ -237,7 +245,12 @@ class TasksList {
           ? []
           : List<TaskImage>.from(
               json["taskImage"]!.map((x) => TaskImage.fromJson(x))),
-      intervalCustom: json["interval_custom"]);
+      intervalCustom: json["interval_custom"],
+      createdBy: json["created_by"],
+      createdByUser: json["created_by_user"] == null
+          ? null
+          : CreatedByUser.fromJson(json["created_by_user"]),
+      taskAssigneeType: json["task_assignee_type"]);
 
   Map<String, dynamic> toJson() => {
         "task_name": taskName,
@@ -253,7 +266,8 @@ class TasksList {
             ? []
             : List<TaskImage>.from(taskImage!.map((x) => x.toJson())),
         "interval_custom": intervalCustom,
-        "locationStatus": locationStatus
+        "locationStatus": locationStatus,
+        "task_assignee_type": taskAssigneeType
       };
 }
 
@@ -437,4 +451,25 @@ class TaskImage {
   Map<String, dynamic> toJson() => {
         "images": images,
       };
+}
+
+class CreatedByUser {
+  final String? name;
+  final int? userType;
+  final String? username;
+  final String? role;
+
+  CreatedByUser({this.name, this.userType, this.username, this.role});
+
+  factory CreatedByUser.fromJson(Map<String, dynamic> json) => CreatedByUser(
+        name: json["name"],
+        userType: json["user_type"] is String
+            ? int.tryParse(json["user_type"])
+            : json["user_type"],
+        username: json["username"] ?? "",
+        role: json["role"],
+      );
+
+  Map<String, dynamic> toJson() =>
+      {"name": name, "user_type": userType, "username": username, "role": role};
 }

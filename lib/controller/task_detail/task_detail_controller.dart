@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bkd_flutter/model/response/login/user_list_model.dart';
 import 'package:bkd_flutter/model/response/task_detail/comment_update_model.dart';
 import 'package:bkd_flutter/model/response/task_detail/task_model.dart';
+import 'package:bkd_flutter/model/response/task_detail/workflow_task_detail_model.dart';
 import 'package:bkd_flutter/model/response/user/business_user_category_model.dart';
 import 'package:bkd_flutter/model/response/user/dynamic_user_list_model.dart';
 import 'package:bkd_flutter/routes/app_routes.dart';
@@ -54,6 +55,10 @@ class TaskDetailController extends GetxController {
   RxList<Map<String, dynamic>> taskAssigneesList = <Map<String, dynamic>>[].obs;
   RxBool isLoadingAssignees = false.obs;
 
+  // Workflow task details
+  Rxn<WorkflowTaskDetailModel> workflowTaskDetail = Rxn();
+  RxBool isLoadingWorkflow = false.obs;
+
   // Dynamic user category and list
   Rxn<BusinessUserCategoryModel> businessUserCategoryList = Rxn();
   RxMap<String, DynamicUserListModel> dynamicUserListByCategory =
@@ -64,6 +69,14 @@ class TaskDetailController extends GetxController {
 
   DateTime? selectedDate;
   String? selectedDateString;
+
+  // Store last used filter parameters
+  String? lastAlfabetical;
+  String? lastTime = "new";
+  String? lastCreatedBy;
+
+  // Created by me filter
+  RxBool isCreatedByMe = false.obs;
 
   pickDate(BuildContext context) async {
     DateTime? pickedDate = await showDatePicker(
@@ -155,6 +168,8 @@ class TaskDetailController extends GetxController {
       print('▓ CALLING getNewTaskData');
       print('▓ Status: $status');
       print('▓ Page: $page');
+      newTaskListResponse = Rxn();
+      update();
       loadTaskList = true;
       var statusType = "";
       if (status == HomeOptions.OVERDUE.name ||
@@ -233,6 +248,12 @@ class TaskDetailController extends GetxController {
 
   List<TasksItem> filterUpcomingTasks(List<TasksItem>? tasks) {
     DateTime now = DateTime.now();
+
+    if (Globals.date.isNotEmpty &&
+        Globals.date != DateFormat('yyyy-MM-dd').format(DateTime.now())) {
+      return tasks!;
+    }
+
     var taskist = tasks?.where((task) {
           if (task.task!.fromTime == null) {
             return true;
@@ -269,18 +290,30 @@ class TaskDetailController extends GetxController {
   Future<void> getTaskData({
     String? alfabetical,
     String? time = "new",
+    String? createdBy,
+    bool isRefresh = false,
   }) async {
     try {
+      // Store filter parameters for later use
+      lastAlfabetical = alfabetical;
+      lastTime = time;
+      lastCreatedBy = createdBy;
+
       print('');
       print('░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░');
       print('░ CALLING getTaskData');
       print('░ Alfabetical: $alfabetical');
       print('░ Time: $time');
+      print('░ Created By: $createdBy');
       print('░ Page: $page');
       print('░ Selected Date: $selectedDateString');
+      if (isRefresh) {
+        taskListResponse = Rxn();
+        update();
+      }
       loadTaskList = true;
       var url =
-          "${EndPoints.taskList}?page=$page&pageSize=${pageSize}${alfabetical != null ? '&alfa=${alfabetical}' : ""}${time != "" ? '&time=${time}' : ""}";
+          "${EndPoints.taskList}?page=$page&pageSize=${pageSize}${alfabetical != null ? '&alfa=${alfabetical}' : ""}${time != "" ? '&time=${time}' : ""}${createdBy != null ? '&createdBy=${createdBy}' : ""}";
       var newUrl =
           addStoreIdWithApi(url, isAmpersand: true, date: selectedDateString);
       print('░ API URL: $newUrl');
@@ -307,7 +340,8 @@ class TaskDetailController extends GetxController {
         }
         print(
             'regular task -------------- ${taskListResponse.value!.data!.regularTasksList?.length}');
-        // print(taskListResponse.value!.data!.irregularTasksList![0].toJson());
+        // print(taskListResponse.value!.data!.irregularTasksList![0].task_assign!
+        //     .toJson());
         print(
             'irregular task -------------- ${taskListResponse.value!.data!.irregularTasksList?.length}');
         update();
@@ -366,6 +400,9 @@ class TaskDetailController extends GetxController {
     // update();
     // try {
     var newUrl = addStoreIdWithApi(EndPoints.taskDetail + taskId);
+    if (isCreatedByMe.value) {
+      newUrl = newUrl + "&createdBy=${Globals.userId}";
+    }
     print('█ API URL: $newUrl');
     print('█ Headers: ${Globals.headers}');
     print('█████████████████████████████████████████████████');
@@ -437,100 +474,110 @@ class TaskDetailController extends GetxController {
 
     taskDetailResponse = TaskDetailModel().obs;
     update();
-    // try {
-    var newUrl = addStoreIdWithApi(EndPoints.taskDetail + taskId);
-    print('█ API URL: $newUrl');
-    print('█ Headers: ${Globals.headers}');
-    print('█████████████████████████████████████████████████');
-
-    var response = await http.get(Uri.parse(newUrl), headers: Globals.headers);
-    print("█ Response Status: ${response.statusCode}");
-    print("█ Response Body Length: ${response.body.length}");
-    print(response.body);
-
-    if (response.statusCode == 200) {
-      var data = jsonDecode(response.body);
-      if (data['data'] == null) {
-        await CustomToast.instance.showMsg(MyStrings.taskNotFound);
-        return;
+    try {
+      var newUrl = addStoreIdWithApi(EndPoints.taskDetail + taskId);
+      print('█ API URL: $newUrl');
+      print('█ Headers: ${Globals.headers}');
+      print('█████████████████████████████████████████████████');
+      if (isCreatedByMe.value) {
+        newUrl = newUrl + "&createdBy=${Globals.userId}";
       }
-      taskDetailResponse.value = TaskDetailModel.fromJson(data);
-      taskDetailStatus.value = Validator().checkTaskDetailStatus(
-          taskDetailResponse.value.data!.task_assign!,
-          taskDetailResponse.value.data!.taskAssignUser!);
-      isStrictlyPastDate(taskDetailResponse.value.data?.taskDate ?? "");
+      var response =
+          await http.get(Uri.parse(newUrl), headers: Globals.headers);
+      print("█ Response Status: ${response.statusCode}");
+      print("█ Response Body Length: ${response.body.length}");
+      print(response.body);
 
-      // Load assignees in background (no loader, silent call)
-      getTaskAssignees(
-          taskDetailResponse.value.data!.task_schedule_id.toString());
-
-      if (taskDetailStatus.value.isNotEmpty) {
-        if (Globals.userType == UserType.manager.name &&
-            taskDetailStatus.value == TaskStatus.COMPLETED.name &&
-            Validator().calculateGlobalDate(
-                    taskDetailResponse.value.data!.task!.endDate!) >=
-                0) {
-          reAssignToTask = true.obs;
-        } else {
-          reAssignToTask = false.obs;
+      if (response.statusCode == 200) {
+        var data = jsonDecode(response.body);
+        if (data['data'] == null) {
+          await CustomToast.instance.showMsg(MyStrings.taskNotFound);
+          return;
         }
-        if (!isStrictlyPastDate(
-            taskDetailResponse.value.data!.taskDate ?? "")) {
-          if (taskDetailStatus.value == TaskStatus.NOT_STARTED.name ||
-              taskDetailStatus.value == TaskStatus.PENDING.name) {
-            statusUpdate(
-                int.parse(
-                  taskDetailResponse.value.data!.task_id!,
-                ),
-                taskDetailResponse.value.data!.task_schedule_id!,
-                status: TaskStatus.ONGOING.name.toString());
+        taskDetailResponse.value = TaskDetailModel.fromJson(data);
+        taskDetailStatus.value = Validator().checkTaskDetailStatus(
+            taskDetailResponse.value.data!.task_assign!,
+            taskDetailResponse.value.data!.taskAssignUser!);
+        isStrictlyPastDate(taskDetailResponse.value.data?.taskDate ?? "");
+
+        // Load assignees in background (no loader, silent call)
+        getTaskAssignees(
+            taskDetailResponse.value.data!.task_schedule_id.toString());
+
+        if (taskDetailStatus.value.isNotEmpty) {
+          if (taskDetailStatus.value == TaskStatus.COMPLETED.name &&
+              Validator().calculateGlobalDate(
+                      taskDetailResponse.value.data!.task!.endDate!) >=
+                  0) {
+            reAssignToTask = true.obs;
+          } else {
+            reAssignToTask = false.obs;
+          }
+          if (!isStrictlyPastDate(
+              taskDetailResponse.value.data!.taskDate ?? "")) {
+            if (taskDetailStatus.value == TaskStatus.NOT_STARTED.name ||
+                taskDetailStatus.value == TaskStatus.PENDING.name) {
+              statusUpdate(
+                  int.parse(
+                    taskDetailResponse.value.data!.task_id!,
+                  ),
+                  taskDetailResponse.value.data!.task_schedule_id!,
+                  status: TaskStatus.ONGOING.name.toString());
+            }
           }
         }
+        update();
+        return;
+      } else {
+        ExceptionHandling().handleApiError(response, newUrl);
       }
-      update();
-      return;
-    } else {
-      ExceptionHandling().handleApiError(response, newUrl);
+    } catch (e) {
+      CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
+      log(e.toString());
+      rethrow;
     }
-    // } catch (e) {
-    //   CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
-    //   log(e.toString());
-    //   rethrow;
-    // }
   }
 
   RxBool isLoadingNotificationApi = false.obs;
 
   Future<void> getTaskAssignees(String taskScheduleId) async {
     try {
-      // Silent background call - no loader
-      isLoadingAssignees.value = true;
-
-      var newUrl = addStoreIdWithApi(EndPoints.taskAssignees + taskScheduleId);
-
-      print('█ Background API: Fetching assignees');
-      print('█ URL: $newUrl');
-
-      var response =
-          await http.get(Uri.parse(newUrl), headers: Globals.headers);
-
-      print('█ Assignees Response Status: ${response.statusCode}');
-      print('█ Assignees Response Body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        var data = jsonDecode(response.body);
-        if (data['data'] != null && data['data']['assignees'] != null) {
-          taskAssigneesList.value =
-              List<Map<String, dynamic>>.from(data['data']['assignees']);
-          print('█ Assignees loaded: ${taskAssigneesList.length} users');
-        }
+      // Check if it's a workflow task
+      if (taskDetailResponse.value.data?.task?.taskAssigneeType == "workflow") {
+        print('█ This is a workflow task - calling workflow API instead');
+        await getWorkflowTaskDetails(
+            int.parse(taskDetailResponse.value.data!.task_id!));
       } else {
-        // Silent failure - don't show error to user
-        print('█ Failed to load assignees: ${response.statusCode}');
-        print('█ Error Response: ${response.body}');
-      }
+        // Silent background call - no loader
+        isLoadingAssignees.value = true;
 
-      isLoadingAssignees.value = false;
+        var newUrl =
+            addStoreIdWithApi(EndPoints.taskAssignees + taskScheduleId);
+
+        print('█ Background API: Fetching assignees');
+        print('█ URL: $newUrl');
+
+        var response =
+            await http.get(Uri.parse(newUrl), headers: Globals.headers);
+
+        print('█ Assignees Response Status: ${response.statusCode}');
+        print('█ Assignees Response Body: ${response.body}');
+
+        if (response.statusCode == 200) {
+          var data = jsonDecode(response.body);
+          if (data['data'] != null && data['data']['assignees'] != null) {
+            taskAssigneesList.value =
+                List<Map<String, dynamic>>.from(data['data']['assignees']);
+            print('█ Assignees loaded: ${taskAssigneesList.length} users');
+          }
+        } else {
+          // Silent failure - don't show error to user
+          print('█ Failed to load assignees: ${response.statusCode}');
+          print('█ Error Response: ${response.body}');
+        }
+
+        isLoadingAssignees.value = false;
+      }
     } catch (e) {
       // Silent failure - don't show error to user
       isLoadingAssignees.value = false;
@@ -538,10 +585,60 @@ class TaskDetailController extends GetxController {
     }
   }
 
+  Future<void> getWorkflowTaskDetails(int taskId) async {
+    try {
+      isLoadingWorkflow.value = true;
+
+      var newUrl = addStoreIdWithApi(EndPoints.workflowTaskDetails);
+
+      print('█ Background API: Fetching workflow task details');
+      print('█ URL: $newUrl');
+
+      var body = jsonEncode({"task_id": taskId});
+
+      print('█ Request Body: $body');
+
+      var response = await http.post(
+        Uri.parse(newUrl),
+        headers: {
+          ...Globals.headers,
+          "x-getway-pass": "12345678",
+          "Content-Type": "application/json"
+        },
+        body: body,
+      );
+      print('█ Workflow Response Status: ${response}');
+      print('█ Workflow Response Status: ${response.statusCode}');
+      print('█ Workflow Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        var data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          workflowTaskDetail.value = WorkflowTaskDetailModel.fromJson(data);
+          print(
+              '█ Workflow loaded: ${workflowTaskDetail.value!.data!.workflowSteps!.length} steps');
+        }
+      } else {
+        // Silent failure - don't show error to user
+        print('█ Failed to load workflow: ${response.statusCode}');
+        print('█ Error Response: ${response.body}');
+      }
+
+      isLoadingWorkflow.value = false;
+    } catch (e) {
+      // Silent failure - don't show error to user
+      isLoadingWorkflow.value = false;
+      print('█ Error loading workflow: $e');
+    }
+  }
+
   Future<void> getTaskDetailForNotification(String taskId) async {
     isLoadingNotificationApi.value = true;
     try {
       var newUrl = addStoreIdWithApi(EndPoints.taskDetail + taskId);
+      if (isCreatedByMe.value) {
+        newUrl = newUrl + "&createdBy=${Globals.userId}";
+      }
       var response =
           await http.get(Uri.parse(newUrl), headers: Globals.headers);
       print(newUrl);
@@ -596,12 +693,24 @@ class TaskDetailController extends GetxController {
       var data = jsonDecode(response.body);
       if (response.statusCode == 200) {
         loadAssignRemoveApi = false;
-        taskDetailResponse.value.data!.taskAssignUser![index].isRemove = true;
+
+        // Find and mark the user as removed in taskAssignUser by user_id instead of index
+        if (taskDetailResponse.value.data!.taskAssignUser != null) {
+          for (var assignedUser
+              in taskDetailResponse.value.data!.taskAssignUser!) {
+            if (assignedUser.userId == user_id) {
+              assignedUser.isRemove = true;
+              break;
+            }
+          }
+        }
+
         await getTaskDetailsDataSetnew(
             taskDetailResponse.value.data!.task_schedule_id.toString(),
             isBlack: true);
         update();
-        CustomToast.instance.showMsg("${userName} Removed From Task");
+        CustomToast.instance
+            .showMsg("${userName} Removed From Task", isSuccess: true);
       } else {
         ExceptionHandling().handleApiError(response, newUrl);
       }
@@ -784,7 +893,8 @@ class TaskDetailController extends GetxController {
           }));
 
       if (response.statusCode == 200) {
-        CustomToast.instance.showMsg("Task assigned to $userName");
+        CustomToast.instance
+            .showMsg("Task assigned to $userName", isSuccess: true);
 
         // Update the assigned status in the list
         var userList = dynamicUserListByCategory[userTypeId];
@@ -838,7 +948,8 @@ class TaskDetailController extends GetxController {
       });
       print(response.body);
       if (response.statusCode == 200) {
-        CustomToast.instance.showMsg("Task assigned to ${userName}");
+        CustomToast.instance
+            .showMsg("Task assigned to ${userName}", isSuccess: true);
         if (userType == UserType.supervisor.name.toString().capitalize!) {
           userList.value.data!.supervisorList![index].assigned = true;
         } else {
@@ -1018,7 +1129,7 @@ class TaskDetailController extends GetxController {
       }
     } catch (e) {
       print('ERROR in doFetchUploadAppCommentFiles: $e');
-      CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
+      // CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
       log(e.toString());
     }
     return list;

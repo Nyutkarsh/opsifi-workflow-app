@@ -164,6 +164,8 @@ class TasksList {
   final String? toTime;
   final String? intervals;
   final String? intervalCustom;
+  final int? createdBy;
+  final CreatedByUser? createdByUser;
 
   TasksList({
     this.taskName,
@@ -174,6 +176,8 @@ class TasksList {
     this.toTime,
     this.intervals,
     this.intervalCustom,
+    this.createdBy,
+    this.createdByUser,
   });
 
   factory TasksList.fromJson(Map<String, dynamic> json) => TasksList(
@@ -188,6 +192,10 @@ class TasksList {
         toTime: json["to_time"],
         intervals: json["intervals"],
         intervalCustom: json["interval_custom"],
+        createdBy: json["created_by"],
+        createdByUser: json["created_by_user"] == null
+            ? null
+            : CreatedByUser.fromJson(json["created_by_user"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -201,6 +209,36 @@ class TasksList {
         "to_time": toTime,
         "intervals": intervals,
         "interval_custom": intervalCustom,
+        "created_by": createdBy,
+        "created_by_user": createdByUser?.toJson(),
+      };
+}
+
+class CreatedByUser {
+  final String? name;
+  final String? userType;
+  final String? username;
+  final String? role;
+
+  CreatedByUser({
+    this.name,
+    this.userType,
+    this.username,
+    this.role,
+  });
+
+  factory CreatedByUser.fromJson(Map<String, dynamic> json) => CreatedByUser(
+        name: json["name"],
+        userType: json["user_type"]?.toString(),
+        username: json["username"],
+        role: json["role"],
+      );
+
+  Map<String, dynamic> toJson() => {
+        "name": name,
+        "user_type": userType,
+        "username": username,
+        "role": role,
       };
 }
 

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bkd_flutter/model/response/store/group_list_model.dart';
 import 'package:bkd_flutter/model/response/store/store_list_model.dart';
 import 'package:bkd_flutter/model/response/user/user_list_response_model.dart';
+import 'package:bkd_flutter/model/response/workflow/workflow_list_model.dart';
 import 'package:bkd_flutter/service/endpoints.dart';
 import 'package:bkd_flutter/utils/commonfunction.dart';
 import 'package:bkd_flutter/utils/exception.dart';
@@ -36,6 +37,9 @@ class CreateTaskController extends GetxController {
   RxString selectedInterval = ''.obs;
   RxBool isRepeatableTask = false.obs;
   RxBool isLoading = false.obs;
+  RxBool isLoadingTeamMembers = false.obs;
+  RxBool isLoadingGroups = false.obs;
+  RxBool isLoadingWorkflows = false.obs;
 
   // Multiple Time Slots for repeatable tasks
   RxList<Map<String, TextEditingController>> timeSlots =
@@ -52,12 +56,14 @@ class CreateTaskController extends GetxController {
   Rxn<UserListResponseModel> userList = Rxn();
   Rxn<StoreListModel> storeList = Rxn();
   Rxn<GroupListModel> groupList = Rxn();
+  Rxn<WorkflowListModel> workflowList = Rxn();
 
   // Selected items - Multi-select
   RxList<UserItem> selectedManagers = <UserItem>[].obs;
   RxList<UserItem> selectedUsers = <UserItem>[].obs;
   RxList<StoreItem> selectedStores = <StoreItem>[].obs;
   RxList<GroupItem> selectedGroups = <GroupItem>[].obs;
+  Rxn<WorkflowItem> selectedWorkflow = Rxn();
 
   // Dropdown lists with value/label structure
   final List<Map<String, dynamic>> priorities = [
@@ -114,29 +120,81 @@ class CreateTaskController extends GetxController {
 
   // Pick Start Date
   Future<void> pickStartDate(BuildContext context) async {
+    print('▓ pickStartDate - Current taskType: ${taskType.value}');
+    print('▓ pickStartDate - Current assigneeType: ${assigneeType.value}');
+    
+    // For irregular tasks (UN-ROUTINE), prevent selecting past dates
+    DateTime firstDate =
+        taskType.value == 'UN-ROUTINE' ? DateTime.now() : DateTime(2000);
+    
+    print('▓ pickStartDate - Using firstDate: $firstDate (${taskType.value == 'UN-ROUTINE' ? 'irregular' : 'routine'} task)');
+
     DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
+      firstDate: firstDate,
       lastDate: DateTime(2100),
     );
 
     if (pickedDate != null) {
+      // Additional validation for irregular tasks (UN-ROUTINE)
+      if (taskType.value == 'UN-ROUTINE') {
+        DateTime today = DateTime.now();
+        DateTime selectedDate =
+            DateTime(pickedDate.year, pickedDate.month, pickedDate.day);
+        DateTime todayDate = DateTime(today.year, today.month, today.day);
+
+        if (selectedDate.isBefore(todayDate)) {
+          CustomToast.instance
+              .showMsg('Cannot select past date for irregular tasks');
+          return;
+        }
+      }
+
       startDateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
+
+      // Clear time fields when date changes for irregular tasks to force re-validation
+      if (taskType.value == 'UN-ROUTINE') {
+        startTimeController.clear();
+        expectedTimeController.clear();
+      }
+
       update();
     }
   }
 
   // Pick End Date
   Future<void> pickEndDate(BuildContext context) async {
+    print('▓ pickEndDate - Current taskType: ${taskType.value}');
+    
+    // For irregular tasks (UN-ROUTINE), prevent selecting past dates
+    DateTime firstDate =
+        taskType.value == 'UN-ROUTINE' ? DateTime.now() : DateTime(2000);
+    
+    print('▓ pickEndDate - Using firstDate: $firstDate (${taskType.value == 'UN-ROUTINE' ? 'irregular' : 'routine'} task)');
+
     DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: DateTime.now().add(Duration(days: 1)),
-      firstDate: DateTime.now(),
+      firstDate: firstDate,
       lastDate: DateTime(2100),
     );
 
     if (pickedDate != null) {
+      // Additional validation for irregular tasks (UN-ROUTINE)
+      if (taskType.value == 'UN-ROUTINE') {
+        DateTime today = DateTime.now();
+        DateTime selectedDate =
+            DateTime(pickedDate.year, pickedDate.month, pickedDate.day);
+        DateTime todayDate = DateTime(today.year, today.month, today.day);
+
+        if (selectedDate.isBefore(todayDate)) {
+          CustomToast.instance
+              .showMsg('Cannot select past date for irregular tasks');
+          return;
+        }
+      }
+
       endDateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
       update();
     }
@@ -144,6 +202,8 @@ class CreateTaskController extends GetxController {
 
   // Pick Start Time
   Future<void> pickStartTime(BuildContext context) async {
+    print('▓ pickStartTime - Current taskType: ${taskType.value}');
+    
     TimeOfDay? pickedTime = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
@@ -153,13 +213,43 @@ class CreateTaskController extends GetxController {
       final now = DateTime.now();
       final dt = DateTime(
           now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
+
+      // For irregular tasks (UN-ROUTINE), validate against current time when date is today
+      if (taskType.value == 'UN-ROUTINE' &&
+          startDateController.text.isNotEmpty) {
+        print('▓ pickStartTime - Applying irregular task validation');
+        DateTime selectedDate =
+            DateFormat('yyyy-MM-dd').parse(startDateController.text);
+        DateTime today = DateTime(now.year, now.month, now.day);
+        DateTime selectedDateOnly =
+            DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+
+        if (selectedDateOnly.isAtSameMomentAs(today)) {
+          // If today is selected, check if time is not in the past
+          if (dt.isBefore(now)) {
+            CustomToast.instance
+                .showMsg('Cannot select past time for today\'s irregular task');
+            startTimeController
+                .clear(); // Clear the field when validation fails
+            update();
+            return;
+          }
+        }
+      }
+
       startTimeController.text = DateFormat('HH:mm').format(dt);
+
+      // Clear expected time to force re-validation for all task types
+      expectedTimeController.clear();
+
       update();
     }
   }
 
   // Pick Expected Time
   Future<void> pickExpectedTime(BuildContext context) async {
+    print('▓ pickExpectedTime - Current taskType: ${taskType.value}');
+    
     TimeOfDay? pickedTime = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
@@ -169,6 +259,60 @@ class CreateTaskController extends GetxController {
       final now = DateTime.now();
       final dt = DateTime(
           now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
+
+      // For ROUTINE tasks only, validate that submit time is not less than start time
+      // For UN-ROUTINE tasks, skip this validation since they can span multiple days
+      if (taskType.value == 'ROUTINE' && startTimeController.text.isNotEmpty) {
+        print('▓ pickExpectedTime - Validating submit time > start time for ROUTINE task');
+        try {
+          DateTime startTime =
+              DateFormat('HH:mm').parse(startTimeController.text);
+          DateTime endTime =
+              DateFormat('HH:mm').parse(DateFormat('HH:mm').format(dt));
+
+          // Convert to same day for comparison
+          DateTime startDateTime = DateTime(
+              now.year, now.month, now.day, startTime.hour, startTime.minute);
+          DateTime endDateTime = DateTime(
+              now.year, now.month, now.day, endTime.hour, endTime.minute);
+
+          if (endDateTime.isBefore(startDateTime) ||
+              endDateTime.isAtSameMomentAs(startDateTime)) {
+            CustomToast.instance
+                .showMsg('Submit time must be after start time');
+            expectedTimeController
+                .clear(); // Clear the field when validation fails
+            update();
+            return;
+          }
+        } catch (e) {
+          print('Error parsing time: $e');
+        }
+      }
+
+      // For irregular tasks (UN-ROUTINE), validate against current time when date is today
+      if (taskType.value == 'UN-ROUTINE' &&
+          startDateController.text.isNotEmpty) {
+        print('▓ pickExpectedTime - Applying irregular task time validation');
+        DateTime selectedDate =
+            DateFormat('yyyy-MM-dd').parse(startDateController.text);
+        DateTime today = DateTime(now.year, now.month, now.day);
+        DateTime selectedDateOnly =
+            DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+
+        if (selectedDateOnly.isAtSameMomentAs(today)) {
+          // If today is selected, check if time is not in the past
+          if (dt.isBefore(now)) {
+            CustomToast.instance
+                .showMsg('Cannot select past time for today\'s irregular task');
+            expectedTimeController
+                .clear(); // Clear the field when validation fails
+            update();
+            return;
+          }
+        }
+      }
+
       expectedTimeController.text = DateFormat('HH:mm').format(dt);
       update();
     }
@@ -213,8 +357,40 @@ class CreateTaskController extends GetxController {
           now.year, now.month, now.day, pickedTime.hour, pickedTime.minute);
       final timeString = DateFormat('HH:mm').format(dt);
 
+      // Validate end time is not less than or equal to start time for ROUTINE tasks only  
+      // For UN-ROUTINE tasks, skip this validation since they can span multiple days
+      if (!isStartTime && taskType.value == 'ROUTINE') {
+        String startTimeText = timeSlots[index]['startTime']!.text;
+        if (startTimeText.isNotEmpty) {
+          try {
+            DateTime startTime = DateFormat('HH:mm').parse(startTimeText);
+            DateTime endTime = DateFormat('HH:mm').parse(timeString);
+
+            // Convert to same day for comparison
+            DateTime startDateTime = DateTime(
+                now.year, now.month, now.day, startTime.hour, startTime.minute);
+            DateTime endDateTime = DateTime(
+                now.year, now.month, now.day, endTime.hour, endTime.minute);
+
+            if (endDateTime.isBefore(startDateTime) ||
+                endDateTime.isAtSameMomentAs(startDateTime)) {
+              CustomToast.instance.showMsg(
+                  'Submit time must be after start time');
+              timeSlots[index]['endTime']!
+                  .clear(); // Clear the field when validation fails
+              update();
+              return;
+            }
+          } catch (e) {
+            print('Error parsing time slot: $e');
+          }
+        }
+      }
+
       if (isStartTime) {
         timeSlots[index]['startTime']!.text = timeString;
+        // Clear end time to force re-validation
+        timeSlots[index]['endTime']!.clear();
       } else {
         timeSlots[index]['endTime']!.text = timeString;
       }
@@ -304,6 +480,13 @@ class CreateTaskController extends GetxController {
   // Get Manager List
   Future<void> getManagerList() async {
     try {
+      // Only show loading if data doesn't exist yet
+      bool hasExistingData =
+          (managerList.value?.data?.data?.isNotEmpty ?? false) ||
+              (userList.value?.data?.data?.isNotEmpty ?? false);
+      if (!hasExistingData) {
+        isLoadingTeamMembers.value = true;
+      }
       var newUrl =
           '${EndPoints.userList}?userType=2&page=1&pageSize=1000&search=&date=${Globals.date}';
       print('▓ Getting Manager List: $newUrl');
@@ -331,12 +514,17 @@ class CreateTaskController extends GetxController {
     } catch (e) {
       CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
       log(e.toString());
+    } finally {
+      if (isLoadingTeamMembers.value) {
+        isLoadingTeamMembers.value = false;
+      }
     }
   }
 
   // Get User List
   Future<void> getUserList() async {
     try {
+      // Loading state is shared with managers
       var newUrl =
           '${EndPoints.userList}?userType=1&page=1&pageSize=1000&search=&date=${Globals.date}';
       print('▓ Getting User List: $newUrl');
@@ -392,6 +580,10 @@ class CreateTaskController extends GetxController {
   // Get Group List
   Future<void> getGroupList() async {
     try {
+      // Only show loading if data doesn't exist yet
+      if (groupList.value?.data?.groups?.isEmpty ?? true) {
+        isLoadingGroups.value = true;
+      }
       var url =
           '${EndPoints.mainUrl}/workflow_api/api/v1/admin/group/list?page=1&pageSize=1000';
       print('▓ Getting Group List: $url ${Globals.headers}');
@@ -409,6 +601,44 @@ class CreateTaskController extends GetxController {
     } catch (e) {
       CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
       log(e.toString());
+    } finally {
+      if (isLoadingGroups.value) {
+        isLoadingGroups.value = false;
+      }
+    }
+  }
+
+  // Get Workflow List
+  Future<void> getWorkflowList() async {
+    try {
+      if (workflowList.value?.data?.data?.isEmpty ?? true) {
+        isLoadingWorkflows.value = true;
+      }
+      var url = '${EndPoints.workflowList}?page=1&pageSize=1000';
+      print('▓ Getting Workflow List: $url');
+
+      var response = await http.get(Uri.parse(url),
+          headers: {...Globals.headers, "x-getway-pass": "12345678"});
+
+      print('▓ Workflow List Response Status: ${response.statusCode}');
+      print('▓ Workflow List Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        var data = jsonDecode(response.body);
+        workflowList.value = WorkflowListModel.fromJson(data);
+        print(
+            '▓ Workflow List Count: ${workflowList.value?.data?.data?.length ?? 0}');
+        update();
+      } else {
+        ExceptionHandling().handleApiError(response, url);
+      }
+    } catch (e) {
+      CustomToast.instance.showMsg(MyStrings.somethingWentWrong);
+      log(e.toString());
+    } finally {
+      if (isLoadingWorkflows.value) {
+        isLoadingWorkflows.value = false;
+      }
     }
   }
 
@@ -462,32 +692,42 @@ class CreateTaskController extends GetxController {
   bool validateForm() {
     print('▓ Validating Form...');
     print('▓ Title: ${titleController.text.trim()}');
-    print('▓ Selected Managers Count: ${selectedManagers.length}');
-    print(
-        '▓ Selected Managers: ${selectedManagers.map((m) => m.name).toList()}');
     print('▓ Assignee Type: ${assigneeType.value}');
-    print('▓ Selected Users Count: ${selectedUsers.length}');
-    print('▓ Selected Groups Count: ${selectedGroups.length}');
 
     if (titleController.text.trim().isEmpty) {
       CustomToast.instance.showMsg('Please enter task title');
       return false;
     }
 
-    if (selectedManagers.isEmpty) {
-      CustomToast.instance.showMsg('Please select at least one team member');
-      return false;
-    }
-
-    if (assigneeType.value == 'User' && selectedUsers.isEmpty) {
-      // Use team members as assignees if no separate users selected
+    // Validation based on assignee type
+    if (assigneeType.value == 'Workflow') {
+      if (selectedWorkflow.value == null) {
+        CustomToast.instance.showMsg('Please select a workflow');
+        return false;
+      }
+    } else {
+      // User mode validation
+      print('▓ Selected Managers Count: ${selectedManagers.length}');
       print(
-          '▓ Using Team Members as assignees since no separate users selected');
-    }
+          '▓ Selected Managers: ${selectedManagers.map((m) => m.name).toList()}');
+      print('▓ Selected Users Count: ${selectedUsers.length}');
+      print('▓ Selected Groups Count: ${selectedGroups.length}');
 
-    if (assigneeType.value == 'Facility' && selectedGroups.isEmpty) {
-      CustomToast.instance.showMsg('Please select at least one group');
-      return false;
+      if (selectedManagers.isEmpty) {
+        CustomToast.instance.showMsg('Please select at least one team member');
+        return false;
+      }
+
+      if (assigneeType.value == 'User' && selectedUsers.isEmpty) {
+        // Use team members as assignees if no separate users selected
+        print(
+            '▓ Using Team Members as assignees since no separate users selected');
+      }
+
+      if (assigneeType.value == 'Facility' && selectedGroups.isEmpty) {
+        CustomToast.instance.showMsg('Please select at least one group');
+        return false;
+      }
     }
 
     if (startDateController.text.isEmpty) {
@@ -580,6 +820,8 @@ class CreateTaskController extends GetxController {
       print('▓ Selected Managers IDs: $managerIds');
       print('▓ Selected Users: ${selectedUsers.map((u) => u.userId).toList()}');
       print('▓ Selected Groups: ${selectedGroups.map((g) => g.id).toList()}');
+      print('▓ Assignee Type: ${assigneeType.value}');
+      print('▓ Selected Workflow: ${selectedWorkflow.value?.workflowName}');
 
       // Prepare request body matching API specification
       Map<String, dynamic> body = {
@@ -589,20 +831,7 @@ class CreateTaskController extends GetxController {
         "task_type": taskType.value == 'ROUTINE' ? 'regular' : 'irregular',
         "end_date": endDateController.text,
         "priority": getPriorityValue(selectedPriority.value),
-        "task_for":
-            assigneeType.value.toLowerCase() == 'user' ? 'user' : 'group',
-        "interval": selectedInterval.value == 'Custom'
-            ? customIntervalController.text.trim()
-            : getIntervalValue(selectedInterval.value),
         "location_status": false,
-        "task_assignee_type": assigneeType.value.toLowerCase(),
-        "manager_id": managerIds,
-        "monthly_dates": getIntervalValue(selectedInterval.value) == '5'
-            ? selectedMonthlyDates.join(',')
-            : "",
-        "yearly_dates": getIntervalValue(selectedInterval.value) == '6'
-            ? yearlyDatesController.text.trim()
-            : "",
         "isRepeatable": isRepeatableTask.value,
         "to_time": expectedTimeController.text.isNotEmpty
             ? "${expectedTimeController.text}:00"
@@ -611,6 +840,40 @@ class CreateTaskController extends GetxController {
             ? "${startTimeController.text}:00"
             : "00:00:00",
       };
+
+      // Add workflow or user-specific fields
+      if (assigneeType.value == 'Workflow') {
+        body["task_assignee_type"] = "workflow";
+        body["workflow_id"] = selectedWorkflow.value!.id.toString();
+        body["monthly_dates"] = "";
+        body["yearly_dates"] = "";
+      } else {
+        body["task_for"] =
+            assigneeType.value.toLowerCase() == 'user' ? 'user' : 'group';
+        body["interval"] = selectedInterval.value == 'Custom'
+            ? customIntervalController.text.trim()
+            : getIntervalValue(selectedInterval.value);
+        body["task_assignee_type"] = assigneeType.value.toLowerCase();
+        body["manager_id"] = managerIds;
+        body["monthly_dates"] = getIntervalValue(selectedInterval.value) == '5'
+            ? selectedMonthlyDates.join(',')
+            : "";
+        body["yearly_dates"] = getIntervalValue(selectedInterval.value) == '6'
+            ? yearlyDatesController.text.trim()
+            : "";
+
+        // Add user IDs or group IDs based on selection
+        if (assigneeType.value == 'User') {
+          // Use selectedUsers if available, otherwise use selectedManagers
+          String userIds = selectedUsers.isNotEmpty
+              ? selectedUsers.map((u) => u.userId).toList().join(',')
+              : selectedManagers.map((u) => u.userId).toList().join(',');
+          body["user_id"] = userIds;
+          print('▓ Using user_id: $userIds');
+        } else {
+          body["group_id"] = selectedGroups.map((g) => g.id).toList().join(',');
+        }
+      }
 
       // Add multiple_times if repeatable task is enabled
       if (isRepeatableTask.value && timeSlots.isNotEmpty) {
@@ -627,18 +890,6 @@ class CreateTaskController extends GetxController {
 
         body["multiple_times"] = jsonEncode(formattedTimes);
         print('▓ Multiple Times: ${body["multiple_times"]}');
-      }
-
-      // Add user IDs or group IDs based on selection
-      if (assigneeType.value == 'User') {
-        // Use selectedUsers if available, otherwise use selectedManagers
-        String userIds = selectedUsers.isNotEmpty
-            ? selectedUsers.map((u) => u.userId).toList().join(',')
-            : selectedManagers.map((u) => u.userId).toList().join(',');
-        body["user_id"] = userIds;
-        print('▓ Using user_id: $userIds');
-      } else {
-        body["group_id"] = selectedGroups.map((g) => g.id).toList().join(',');
       }
 
       // Step 1: Create Task (without files)
@@ -702,14 +953,14 @@ class CreateTaskController extends GetxController {
 
         // All operations complete
         isLoading.value = false;
-
+        Get.back();
+        await Future.delayed(Duration(milliseconds: 500));
         CustomToast.instance
             .showMsg('Task created successfully', isSuccess: true);
 
         // Small delay to ensure toast is shown before navigation
-        await Future.delayed(Duration(milliseconds: 500));
-        Get.back();
-        Get.back();
+        // await Future.delayed(Duration(milliseconds: 3000));
+        // Get.back();
       } else {
         isLoading.value = false;
         print('▓ ❌ Task creation failed!');
