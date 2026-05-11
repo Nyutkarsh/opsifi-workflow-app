@@ -1,0 +1,308 @@
+package com.opsifipunch.ui.screens
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.opsifipunch.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddUserScreenNew(
+    onUserAdded: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    
+    var userName by remember { mutableStateOf("") }
+    var selectedImageUris by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
+    var isProcessing by remember { mutableStateOf(false) }
+    var processingStatus by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    
+    val pickImagesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 3)
+    ) { uris ->
+        selectedImageUris = uris
+    }
+    
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Add New User", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Name Input
+            TextField(
+                value = userName,
+                onValueChange = { userName = it },
+                label = { Text("User Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isProcessing
+            )
+            
+            // Instructions
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PrimaryPurple.copy(alpha = 0.1f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "📸 Select 3 Photos for Better Recognition",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "• Choose clear frontal face photos\n" +
+                        "• Ensure good lighting\n" +
+                        "• Different angles work best\n" +
+                        "• Minimum 1 photo, recommended 3 photos",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+            
+            // Select Photos Button
+            Button(
+                onClick = {
+                    pickImagesLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = userName.isNotBlank() && !isProcessing
+            ) {
+                Icon(Icons.Default.Photo, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Select Photos")
+            }
+            
+            // Show selected images
+            if (selectedImageUris.isNotEmpty()) {
+                Text(
+                    "${selectedImageUris.size} photo(s) selected",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PrimaryPurple
+                )
+                
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.height(300.dp),
+                    contentPadding = PaddingValues(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(selectedImageUris) { uri ->
+                        AsyncImage(
+                            model = uri,
+                            contentDescription = "Selected image",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                        )
+                    }
+                }
+            }
+            
+            // Save Button
+            if (selectedImageUris.isNotEmpty()) {
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            isProcessing = true
+                            try {
+                                processingStatus = "Processing images..."
+                                addUserWithImages(
+                                    context = context,
+                                    userName = userName,
+                                    imageUris = selectedImageUris,
+                                    onProgress = { status -> processingStatus = status }
+                                )
+                                
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "✓ User added with ${selectedImageUris.size} face images!",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                                
+                                onUserAdded()
+                            } catch (e: Exception) {
+                                errorMessage = e.message
+                                android.util.Log.e("AddUser", "Error: ${e.message}", e)
+                            } finally {
+                                isProcessing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
+                    enabled = !isProcessing
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Add User with ${selectedImageUris.size} Photo(s)")
+                }
+            }
+            
+            // Processing Status
+            if (isProcessing) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = PrimaryPurple.copy(alpha = 0.1f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(processingStatus)
+                    }
+                }
+            }
+            
+            // Error Message
+            errorMessage?.let { error ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = AccentRed.copy(alpha = 0.1f))
+                ) {
+                    Text(
+                        text = error,
+                        modifier = Modifier.padding(16.dp),
+                        color = AccentRed
+                    )
+                }
+            }
+        }
+    }
+}
+
+private suspend fun addUserWithImages(
+    context: Context,
+    userName: String,
+    imageUris: List<android.net.Uri>,
+    onProgress: (String) -> Unit
+) = withContext(Dispatchers.IO) {
+    val database = com.opsifipunch.data.database.AppDatabase.getDatabase(context)
+    val faceNetModel = com.opsifipunch.utils.FaceNetModel(context)
+    val mediaPipeDetector = com.opsifipunch.utils.MediaPipeFaceDetector(context)
+    
+    try {
+        // Create user record
+        val user = com.opsifipunch.data.model.User(
+            name = userName,
+            photoPath = "",
+            faceEmbedding = ""
+        )
+        
+        val userId = database.userDao().insertUser(user).toInt()
+        
+        // Process each image
+        imageUris.forEachIndexed { index, uri ->
+            onProgress("Processing image ${index + 1} of ${imageUris.size}...")
+            
+            // Load bitmap from URI
+            val inputStream = context.contentResolver.openInputStream(uri)
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+            
+            if (bitmap != null) {
+                // Save first image as profile photo
+                if (index == 0) {
+                    val photoPath = saveImage(context, bitmap, userName)
+                    database.userDao().insertUser(user.copy(id = userId, photoPath = photoPath))
+                }
+                
+                // Detect and crop face
+                val croppedFace = mediaPipeDetector.getCroppedFace(bitmap)
+                
+                if (croppedFace != null) {
+                    // Generate embedding
+                    val embedding = faceNetModel.getFaceEmbedding(croppedFace)
+                    
+                    if (embedding != null) {
+                        // Save embedding
+                        val embeddingJson = JSONArray(embedding.toList()).toString()
+                        val faceEmbedding = com.opsifipunch.data.model.FaceEmbedding(
+                            userId = userId,
+                            userName = userName,
+                            embedding = embeddingJson
+                        )
+                        database.faceEmbeddingDao().insertEmbedding(faceEmbedding)
+                        android.util.Log.d("AddUser", "✓ Saved embedding ${index + 1}")
+                    } else {
+                        throw Exception("Failed to generate embedding for image ${index + 1}")
+                    }
+                } else {
+                    throw Exception("No face detected in image ${index + 1}")
+                }
+            }
+        }
+    } finally {
+        faceNetModel.close()
+        mediaPipeDetector.close()
+    }
+}
+
+private fun saveImage(context: Context, bitmap: Bitmap, userName: String): String {
+    val facesDir = java.io.File(context.filesDir, "faces")
+    if (!facesDir.exists()) facesDir.mkdirs()
+    
+    val timestamp = System.currentTimeMillis()
+    val sanitized = userName.replace(Regex("[^a-zA-Z0-9]"), "_")
+    val file = java.io.File(facesDir, "user_${sanitized}_$timestamp.jpg")
+    
+    java.io.FileOutputStream(file).use { out ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+    }
+    
+    return file.absolutePath
+}

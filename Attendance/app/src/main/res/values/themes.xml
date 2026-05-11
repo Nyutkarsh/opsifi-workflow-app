@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.OpsifiPunch" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Force light theme - disable dark mode -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

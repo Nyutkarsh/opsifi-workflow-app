@@ -1,0 +1,995 @@
+package com.opsifipunch.ui.screens
+
+import android.Manifest
+import android.graphics.Bitmap
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.isGranted
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.opsifipunch.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import kotlin.math.sqrt
+
+data class ScanResult(
+    val isMatch: Boolean,
+    val userName: String? = null,
+    val confidence: Float = 0f,
+    val faceBounds: android.graphics.RectF? = null
+)
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun FaceScannerScreen(
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+    val database = remember { com.opsifipunch.data.database.AppDatabase.getDatabase(context) }
+    val scope = rememberCoroutineScope()
+    
+    var scanResult by remember { mutableStateOf<ScanResult?>(null) }
+    var isScanning by remember { mutableStateOf(true) }
+    var faceDetected by remember { mutableStateOf(false) }
+    var faceBounds by remember { mutableStateOf<android.graphics.RectF?>(null) }
+    var viewSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    var scanLogs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var allUsers by remember { mutableStateOf<List<com.opsifipunch.data.model.User>>(emptyList()) }
+    
+    // Load all users from database
+    LaunchedEffect(Unit) {
+        android.util.Log.d("FaceScanner", "🔄 Starting to load users from database...")
+        database.userDao().getAllUsers().collect { users ->
+            allUsers = users
+            android.util.Log.d("FaceScanner", "📊 Loaded ${users.size} users from database")
+            if (users.isNotEmpty()) {
+                users.forEach { user ->
+                    android.util.Log.d("FaceScanner", "  - User: ${user.name}, ID: ${user.id}, Embedding length: ${user.faceEmbedding.length} chars")
+                }
+            } else {
+                android.util.Log.e("FaceScanner", "⚠️ Database returned EMPTY user list!")
+            }
+        }
+    }
+    
+    val borderColor = when {
+        !faceDetected -> Color.White
+        scanResult?.isMatch == true -> AccentGreen
+        scanResult?.isMatch == false -> AccentRed
+        else -> Color.White
+    }
+    
+    // Pulsing animation for border
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val borderAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "borderAlpha"
+    )
+    
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        if (cameraPermissionState.status.isGranted) {
+            // Camera Preview with Face Detection
+            FaceScannerCamera(
+                allUsers = allUsers,
+                onFaceDetected = { detected, bounds, previewSize ->
+                    faceDetected = detected
+                    faceBounds = bounds
+                    if (previewSize != null) {
+                        viewSize = previewSize
+                    }
+                    if (!detected) {
+                        scanResult = null
+                    }
+                },
+                onFaceMatched = { result ->
+                    if (isScanning) {
+                        scanResult = result
+                        
+                        // Add to scan log
+                        val timestamp = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
+                            .format(java.util.Date())
+                        val logMessage = if (result.isMatch) {
+                            "[$timestamp] ✓ Match: ${result.userName} (${(result.confidence * 100).toInt()}%)"
+                        } else {
+                            "[$timestamp] ✗ No match found"
+                        }
+                        scanLogs = (listOf(logMessage) + scanLogs).take(10)
+                        
+                        android.util.Log.d("FaceScanner", logMessage)
+                    }
+                },
+                onError = { error ->
+                    scanLogs = (listOf("[ERROR] $error") + scanLogs).take(10)
+                    android.util.Log.e("FaceScanner", error)
+                }
+            )
+            
+            // Overlay UI
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Clean White Header
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    shadowElevation = 4.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                tint = TextPrimary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Face Scanner",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = if (allUsers.isNotEmpty()) "${allUsers.size} users registered" else "Add users to scan",
+                                fontSize = 13.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                }
+                
+                // Face Border Overlay
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    // Draw face border on detected face
+                    if (faceDetected && faceBounds != null && viewSize.width > 0) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val scaleX = size.width / viewSize.width
+                            val scaleY = size.height / viewSize.height
+                            
+                            // Mirror for front camera and scale bounds
+                            val mirroredLeft = viewSize.width - faceBounds!!.right
+                            val scaledLeft = mirroredLeft * scaleX
+                            val scaledTop = faceBounds!!.top * scaleY
+                            val scaledWidth = faceBounds!!.width() * scaleX
+                            val scaledHeight = faceBounds!!.height() * scaleY
+                            
+                            // Draw border around face
+                            drawRoundRect(
+                                color = borderColor,
+                                topLeft = androidx.compose.ui.geometry.Offset(scaledLeft, scaledTop),
+                                size = androidx.compose.ui.geometry.Size(scaledWidth, scaledHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16f, 16f),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8f)
+                            )
+                        }
+                        
+                        // Match result overlay
+                        if (scanResult?.isMatch == true) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 80.dp)
+                            ) {
+                                Card(
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = AccentGreen.copy(alpha = 0.95f)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    elevation = CardDefaults.cardElevation(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "Match",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column {
+                                            Text(
+                                                text = scanResult?.userName ?: "Unknown",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 16.sp
+                                            )
+                                            Text(
+                                                text = "${(scanResult?.confidence?.times(100))?.toInt()}% Match",
+                                                color = Color.White.copy(alpha = 0.9f),
+                                                fontSize = 13.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (faceDetected && scanResult?.isMatch == false) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 80.dp)
+                            ) {
+                                Card(
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = AccentRed.copy(alpha = 0.95f)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    elevation = CardDefaults.cardElevation(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Cancel,
+                                            contentDescription = "No Match",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = "Not Recognized",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Bottom Info Panel
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = BackgroundLight,
+                    shadowElevation = 8.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp)
+                    ) {
+                    // No Users Warning
+                    if (allUsers.isEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFFFF9800)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = "Warning",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "No Users in Database",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = "Add users first to enable matching",
+                                        fontSize = 13.sp,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    
+                    // Match Result Card
+                    if (scanResult?.isMatch == true) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = AccentGreen
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = "Match",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = scanResult?.userName ?: "Unknown",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = "Confidence: ${(scanResult?.confidence?.times(100))?.toInt()}%",
+                                        fontSize = 14.sp,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    
+                    // Scan Status
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isScanning) AccentGreen else Color.Gray)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isScanning) "Scanning Active" else "Paused",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        
+                        TextButton(
+                            onClick = { isScanning = !isScanning }
+                        ) {
+                            Text(
+                                text = if (isScanning) "Pause" else "Resume",
+                                color = PrimaryPurple,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    
+
+                    }
+                }
+            }
+        } else {
+            // Permission not granted
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "Camera",
+                        modifier = Modifier.size(64.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Camera Permission Required",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Please grant camera access to scan faces",
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = { cameraPermissionState.launchPermissionRequest() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrimaryPurple
+                        )
+                    ) {
+                        Text("Grant Permission")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FaceScannerCamera(
+    allUsers: List<com.opsifipunch.data.model.User>,
+    onFaceDetected: (Boolean, android.graphics.RectF?, androidx.compose.ui.geometry.Size?) -> Unit,
+    onFaceMatched: (ScanResult) -> Unit,
+    onError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+    val previewView = remember { PreviewView(context) }
+    
+    var lastDetectionTime by remember { mutableStateOf(0L) }
+    var previewSize by remember { mutableStateOf<androidx.compose.ui.geometry.Size?>(null) }
+    
+    AndroidView(
+        factory = { previewView },
+        modifier = Modifier.fillMaxSize()
+    )
+    
+    LaunchedEffect(cameraProviderFuture, allUsers.size) {
+        android.util.Log.d("FaceScanner", "🔄 Camera LaunchedEffect triggered. Users count: ${allUsers.size}")
+        val cameraProvider = cameraProviderFuture.get()
+        val preview = Preview.Builder().build().also {
+            it.setSurfaceProvider(previewView.surfaceProvider)
+        }
+        
+        // Face detection options - need landmarks and classification for feature extraction
+        val faceDetectorOptions = FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+            .setMinFaceSize(0.15f)
+            .build()
+        
+        val faceDetector = FaceDetection.getClient(faceDetectorOptions)
+        
+        val imageAnalysis = ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setTargetResolution(android.util.Size(1280, 720))
+            .build()
+            .also { analysis ->
+                analysis.setAnalyzer(ContextCompat.getMainExecutor(context)) { imageProxy ->
+                    // Capture preview size
+                    if (previewSize == null) {
+                        previewSize = androidx.compose.ui.geometry.Size(
+                            imageProxy.width.toFloat(),
+                            imageProxy.height.toFloat()
+                        )
+                        android.util.Log.d("FaceScanner", "📐 Preview size: ${imageProxy.width}x${imageProxy.height}")
+                    }
+                    
+                    val currentTime = System.currentTimeMillis()
+                    if (currentTime - lastDetectionTime > 500) { // Detect every 500ms for smoother tracking
+                        android.util.Log.d("FaceScanner", "👁️ Processing frame with ${allUsers.size} users loaded")
+                        processImageForFaces(imageProxy, faceDetector, allUsers, previewSize, context, onFaceDetected, onFaceMatched, onError)
+                        lastDetectionTime = currentTime
+                    } else {
+                        imageProxy.close()
+                    }
+                }
+            }
+        
+        val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
+        
+        try {
+            cameraProvider.unbindAll()
+            cameraProvider.bindToLifecycle(
+                lifecycleOwner,
+                cameraSelector,
+                preview,
+                imageAnalysis
+            )
+        } catch (e: Exception) {
+            onError("Camera initialization failed: ${e.message}")
+        }
+    }
+}
+
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+private fun processImageForFaces(
+    imageProxy: ImageProxy,
+    faceDetector: com.google.mlkit.vision.face.FaceDetector,
+    allUsers: List<com.opsifipunch.data.model.User>,
+    previewSize: androidx.compose.ui.geometry.Size?,
+    context: android.content.Context,
+    onFaceDetected: (Boolean, android.graphics.RectF?, androidx.compose.ui.geometry.Size?) -> Unit,
+    onFaceMatched: (ScanResult) -> Unit,
+    onError: (String) -> Unit
+) {
+    val mediaImage = imageProxy.image
+    if (mediaImage != null) {
+        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+        
+        faceDetector.process(image)
+            .addOnSuccessListener { faces ->
+                android.util.Log.d("FaceScanner", "========== FACE DETECTION CALLBACK ==========")
+                android.util.Log.d("FaceScanner", "Detected faces count: ${faces.size}")
+                android.util.Log.d("FaceScanner", "Users in database: ${allUsers.size}")
+                
+                if (faces.isEmpty()) {
+                    onFaceDetected(false, null, null)
+                    android.util.Log.d("FaceScanner", "❌ No face detected in frame")
+                } else {
+                    // Get the first detected face
+                    val face = faces[0]
+                    val bounds = face.boundingBox
+                    val faceBoundsF = android.graphics.RectF(bounds)
+                    
+                    onFaceDetected(true, faceBoundsF, previewSize)
+                    android.util.Log.d("FaceScanner", "✓ Face detected at: ${bounds.toShortString()}")
+                    android.util.Log.d("FaceScanner", "Face bounds: left=${bounds.left}, top=${bounds.top}, right=${bounds.right}, bottom=${bounds.bottom}")
+                    
+                    
+                    if (allUsers.isNotEmpty()) {
+                        android.util.Log.d("FaceScanner", "🔍 Users found in database, starting match process...")
+                        android.util.Log.d("FaceScanner", "User names: ${allUsers.map { it.name }}")
+                        
+                        val matchResult = matchFaceWithDatabase(
+                            face, 
+                            allUsers, 
+                            faceBoundsF, 
+                            imageProxy,
+                            context
+                        )
+                        android.util.Log.d("FaceScanner", "Match result: isMatch=${matchResult.isMatch}, userName=${matchResult.userName}, confidence=${matchResult.confidence}")
+                        onFaceMatched(matchResult)
+                    } else {
+                        android.util.Log.e("FaceScanner", "⚠️⚠️⚠️ NO USERS IN DATABASE - CANNOT MATCH ⚠️⚠️⚠️")
+                        android.util.Log.e("FaceScanner", "Please add users first before scanning")
+                        // No users in database
+                        onFaceMatched(ScanResult(
+                            isMatch = false,
+                            userName = null,
+                            confidence = 0f,
+                            faceBounds = faceBoundsF
+                        ))
+                    }
+                }
+                android.util.Log.d("FaceScanner", "=============================================")
+            }
+            .addOnFailureListener { e ->
+                onError("Face detection failed: ${e.message}")
+            }
+            .addOnCompleteListener {
+                imageProxy.close()
+            }
+    } else {
+        imageProxy.close()
+    }
+}
+
+fun normalize(vector: FloatArray): FloatArray {
+    val norm = sqrt(vector.map { it * it }.sum())
+    return if (norm == 0f) vector else vector.map { it / norm }.toFloatArray()
+}
+
+ private fun matchFaceWithDatabase(
+     face: com.google.mlkit.vision.face.Face,
+     allUsers: List<com.opsifipunch.data.model.User>,
+     faceBounds: android.graphics.RectF,
+     imageProxy: ImageProxy,
+     context: android.content.Context
+ ): ScanResult {
+     android.util.Log.d("FaceScanner", "========== STARTING FACE MATCH ==========")
+     android.util.Log.d("FaceScanner", "Total users in database: ${allUsers.size}")
+    
+     if (allUsers.isEmpty()) {
+         android.util.Log.e("FaceScanner", "❌ No users in database")
+         return ScanResult(isMatch = false, userName = null, confidence = 0f)
+     }
+    
+     // Log all users
+     allUsers.forEach { user ->
+         android.util.Log.d("FaceScanner", "User: ${user.name}, Embedding length: ${user.faceEmbedding.length} chars")
+     }
+    
+     // Extract REAL face image from camera frame
+     android.util.Log.d("FaceScanner", "🔄 Extracting REAL face pixels from camera frame...")
+    
+     val detectedEmbedding = extractEmbeddingFromImageProxy(face, imageProxy, context)
+    
+     if (detectedEmbedding == null || detectedEmbedding.isEmpty()) {
+         android.util.Log.e("FaceScanner", "❌ Could not extract embedding from camera frame")
+         return ScanResult(isMatch = false, userName = null, confidence = 0f)
+     }
+    
+     android.util.Log.d("FaceScanner", "✓ Embedding extracted: ${detectedEmbedding.size} dimensions")
+     android.util.Log.d("FaceScanner", "📊 First 5 values: ${detectedEmbedding.take(5)}")
+    
+     // Compare with each stored user
+     var bestMatch: Pair<com.opsifipunch.data.model.User, Float>? = null
+    
+     allUsers.forEach { user ->
+         android.util.Log.d("FaceScanner", "---------- Checking user: ${user.name} ----------")
+        
+         if (user.faceEmbedding.isEmpty() || user.faceEmbedding == "[]") {
+             android.util.Log.e("FaceScanner", "⚠️ User ${user.name} has EMPTY embedding!")
+             return@forEach
+         }
+        
+         android.util.Log.d("FaceScanner", "User ${user.name} embedding: ${user.faceEmbedding.take(100)}...")
+        
+         try {
+             // Parse stored embedding (128-D)
+             val jsonArray = JSONArray(user.faceEmbedding)
+             val storedEmbedding = FloatArray(jsonArray.length())
+             for (i in 0 until jsonArray.length()) {
+                 storedEmbedding[i] = jsonArray.getDouble(i).toFloat()
+             }
+            
+             android.util.Log.d("FaceScanner", "✓ Parsed ${storedEmbedding.size}-D embedding from storage")
+             android.util.Log.d("FaceScanner", "📊 First 5 values: ${storedEmbedding.take(5).toList()}")
+            
+             // Check size match
+             if (storedEmbedding.size != detectedEmbedding.size) {
+                 android.util.Log.e("FaceScanner", "⚠️ SIZE MISMATCH: ${storedEmbedding.size} vs ${detectedEmbedding.size}")
+                 android.util.Log.e("FaceScanner", "⚠️ Please delete this user and re-add!")
+                 return@forEach
+             }
+            
+             // Calculate cosine similarity for 128-D embeddings
+             var dotProduct = 0f
+             var norm1 = 0f
+             var norm2 = 0f
+            
+             for (i in detectedEmbedding.indices) {
+                 dotProduct += detectedEmbedding[i] * storedEmbedding[i]
+                 norm1 += detectedEmbedding[i] * detectedEmbedding[i]
+                 norm2 += storedEmbedding[i] * storedEmbedding[i]
+             }
+            
+             norm1 = sqrt(norm1)
+             norm2 = sqrt(norm2)
+            
+             // Use RAW cosine similarity (range: -1 to +1)
+             // Same person: 0.95-0.99, Different people: <0.85
+             val similarity = if (norm1 > 0 && norm2 > 0) dotProduct / (norm1 * norm2) else 0f
+            
+             android.util.Log.d("FaceScanner", "🔍 Cosine Similarity (RAW): $similarity (${(similarity * 100).toInt()}%)")
+            
+             val currentBest = bestMatch
+             if (currentBest == null || similarity > currentBest.second) {
+                 android.util.Log.d("FaceScanner", "✓ New best match! ${user.name} with ${(similarity * 100).toInt()}%")
+                 bestMatch = user to similarity
+             }
+         } catch (e: Exception) {
+             android.util.Log.e("FaceScanner", "❌ Error comparing with ${user.name}: ${e.message}", e)
+         }
+     }
+    
+    // Threshold for RAW cosine similarity with LBP embeddings (range: -1 to +1)
+    // LBP is more discriminative: Same person: 0.92-0.98, Different people: <0.88
+    val matchThreshold = 0.91f // 91% RAW cosine similarity required (strict!)
+    
+    val finalMatch = bestMatch
+     android.util.Log.d("FaceScanner", "========== MATCHING RESULTS ==========")
+     android.util.Log.d("FaceScanner", "Match threshold: ${(matchThreshold * 100).toInt()}%")
+    
+     return if (finalMatch != null && finalMatch.second >= matchThreshold) {
+         val (user, similarity) = finalMatch
+         android.util.Log.d("FaceScanner", "✓✓✓ MATCH FOUND! ✓✓✓")
+         android.util.Log.d("FaceScanner", "User: ${user.name}")
+         android.util.Log.d("FaceScanner", "Confidence: ${(similarity * 100).toInt()}%")
+         android.util.Log.d("FaceScanner", "======================================")
+        
+         ScanResult(
+             isMatch = true,
+             userName = user.name,
+             confidence = similarity,
+             faceBounds = faceBounds
+         )
+     } else {
+         if (finalMatch != null) {
+             android.util.Log.e("FaceScanner", "✗✗✗ NO MATCH - BELOW THRESHOLD ✗✗✗")
+             android.util.Log.e("FaceScanner", "Best match: ${finalMatch.first.name}")
+             android.util.Log.e("FaceScanner", "Similarity: ${(finalMatch.second * 100).toInt()}% (need ${(matchThreshold * 100).toInt()}%)")
+             android.util.Log.e("FaceScanner", "Difference: ${((matchThreshold - finalMatch.second) * 100).toInt()}% below threshold")
+         } else {
+             android.util.Log.e("FaceScanner", "✗✗✗ NO VALID MATCHES FOUND ✗✗✗")
+         }
+         android.util.Log.d("FaceScanner", "======================================")
+        
+         ScanResult(
+             isMatch = false,
+             userName = null,
+             confidence = 0f,
+             faceBounds = faceBounds
+         )
+     }
+ }
+
+
+/**
+ * Normalize a vector to unit length to ensure fair cosine comparison.
+ */
+private fun normalizeEmbedding(vector: FloatArray): FloatArray {
+    var norm = 0f
+    for (v in vector) {
+        norm += v * v
+    }
+    norm = kotlin.math.sqrt(norm)
+    if (norm == 0f) return vector
+    val normalized = FloatArray(vector.size)
+    for (i in vector.indices) {
+        normalized[i] = vector[i] / norm
+    }
+    return normalized
+}
+
+
+/**
+ * Extract 128-D embedding from REAL face pixels in ImageProxy
+ * This is the PROPER way - uses actual face image, not synthetic landmarks
+ */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+private fun extractEmbeddingFromImageProxy(
+    face: com.google.mlkit.vision.face.Face,
+    imageProxy: ImageProxy,
+    context: android.content.Context
+): FloatArray? { // ← changed from List<Float>? to FloatArray?
+    return try {
+        // Convert ImageProxy to Bitmap
+        val bitmap = imageProxyToBitmap(imageProxy)
+        if (bitmap == null) {
+            android.util.Log.e("FaceScanner", "❌ Failed to convert ImageProxy to Bitmap")
+            return null
+        }
+
+        android.util.Log.d("FaceScanner", "✓ Converted camera frame to bitmap: ${bitmap.width}x${bitmap.height}")
+
+        // Crop face from bitmap with padding
+        val bounds = face.boundingBox
+        val padding = 0.2f
+        val paddingX = (bounds.width() * padding).toInt()
+        val paddingY = (bounds.height() * padding).toInt()
+
+        val left = maxOf(0, bounds.left - paddingX)
+        val top = maxOf(0, bounds.top - paddingY)
+        val right = minOf(bitmap.width, bounds.right + paddingX)
+        val bottom = minOf(bitmap.height, bounds.bottom + paddingY)
+
+        val width = right - left
+        val height = bottom - top
+
+        if (width <= 0 || height <= 0) {
+            android.util.Log.e("FaceScanner", "❌ Invalid crop dimensions")
+            return null
+        }
+
+        val croppedFace = android.graphics.Bitmap.createBitmap(
+            bitmap, left, top, width, height
+        )
+
+        android.util.Log.d("FaceScanner", "✓ Cropped REAL face from camera: ${croppedFace.width}x${croppedFace.height}")
+
+        // Generate 128-D embedding from REAL face pixels
+        val faceNetHelper = com.opsifipunch.utils.FaceNetHelper(context)
+        val embedding = faceNetHelper.getFaceEmbedding(croppedFace)
+        faceNetHelper.close()
+
+        if (embedding == null || embedding.isEmpty()) {
+            android.util.Log.e("FaceScanner", "❌ Failed to generate embedding from real face")
+            return null
+        }
+
+        android.util.Log.d("FaceScanner", "✓ Generated 128-D embedding from REAL face pixels")
+        android.util.Log.d("FaceScanner", "📊 First 10 values: ${embedding.take(10).toList()}")
+
+        embedding // ✅ directly return FloatArray (no .toList())
+
+    } catch (e: Exception) {
+        android.util.Log.e("FaceScanner", "❌ Error extracting embedding from ImageProxy: ${e.message}", e)
+        null
+    }
+}
+
+/**
+ * Convert ImageProxy (camera frame) to Bitmap
+ */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+private fun imageProxyToBitmap(imageProxy: ImageProxy): android.graphics.Bitmap? {
+    return try {
+        val image = imageProxy.image ?: return null
+        val planes = image.planes
+        val yBuffer = planes[0].buffer
+        val uBuffer = planes[1].buffer
+        val vBuffer = planes[2].buffer
+        
+        val ySize = yBuffer.remaining()
+        val uSize = uBuffer.remaining()
+        val vSize = vBuffer.remaining()
+        
+        val nv21 = ByteArray(ySize + uSize + vSize)
+        
+        yBuffer.get(nv21, 0, ySize)
+        vBuffer.get(nv21, ySize, vSize)
+        uBuffer.get(nv21, ySize + vSize, uSize)
+        
+        val yuvImage = android.graphics.YuvImage(nv21, android.graphics.ImageFormat.NV21, image.width, image.height, null)
+        val out = java.io.ByteArrayOutputStream()
+        yuvImage.compressToJpeg(android.graphics.Rect(0, 0, image.width, image.height), 100, out)
+        val imageBytes = out.toByteArray()
+        
+        android.graphics.BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+    } catch (e: Exception) {
+        android.util.Log.e("FaceScanner", "❌ Error converting ImageProxy to Bitmap: ${e.message}", e)
+        null
+    }
+}
+
+// OLD functions below - not needed anymore
+private fun cropFaceFromImageOLD(face: com.google.mlkit.vision.face.Face, faceBounds: android.graphics.RectF, imageWidth: Int, imageHeight: Int): android.graphics.Bitmap? {
+    try {
+        // Create a blank bitmap from the camera frame
+        val fullBitmap = android.graphics.Bitmap.createBitmap(imageWidth, imageHeight, android.graphics.Bitmap.Config.ARGB_8888)
+        
+        // Actually we need to get the bitmap from ImageProxy, but for now let's use a different approach
+        // We'll just use the face bounds to create a signature
+        val bounds = face.boundingBox
+        
+        // Add padding
+        val padding = 40
+        val left = (bounds.left - padding).coerceAtLeast(0)
+        val top = (bounds.top - padding).coerceAtLeast(0)
+        val right = (bounds.right + padding).coerceAtMost(imageWidth)
+        val bottom = (bounds.bottom + padding).coerceAtMost(imageHeight)
+        
+        val width = right - left
+        val height = bottom - top
+        
+        if (width <= 0 || height <= 0) {
+            return null
+        }
+        
+        // Create a small signature bitmap based on face features instead
+        val signature = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(signature)
+        val paint = android.graphics.Paint()
+        
+        // Draw unique patterns based on facial landmarks
+        face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE)?.let {
+            paint.color = android.graphics.Color.rgb(255, 0, 0)
+            canvas.drawCircle(it.position.x / imageWidth * 128, it.position.y / imageHeight * 128, 10f, paint)
+        }
+        
+        face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE)?.let {
+            paint.color = android.graphics.Color.rgb(0, 255, 0)
+            canvas.drawCircle(it.position.x / imageWidth * 128, it.position.y / imageHeight * 128, 10f, paint)
+        }
+        
+        face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.NOSE_BASE)?.let {
+            paint.color = android.graphics.Color.rgb(0, 0, 255)
+            canvas.drawCircle(it.position.x / imageWidth * 128, it.position.y / imageHeight * 128, 10f, paint)
+        }
+        
+        face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_LEFT)?.let {
+            paint.color = android.graphics.Color.rgb(255, 255, 0)
+            canvas.drawCircle(it.position.x / imageWidth * 128, it.position.y / imageHeight * 128, 8f, paint)
+        }
+        
+        face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_RIGHT)?.let {
+            paint.color = android.graphics.Color.rgb(255, 0, 255)
+            canvas.drawCircle(it.position.x / imageWidth * 128, it.position.y / imageHeight * 128, 8f, paint)
+        }
+        
+        return signature
+    } catch (e: Exception) {
+        android.util.Log.e("FaceScanner", "Error cropping face: ${e.message}")
+        return null
+    }
+}
+
+// Convert Base64 string to Bitmap
+private fun base64ToBitmap(base64: String): android.graphics.Bitmap? {
+    return try {
+        val decodedBytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+        android.graphics.BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+    } catch (e: Exception) {
+        android.util.Log.e("FaceScanner", "Error decoding Base64: ${e.message}")
+        null
+    }
+}
+
+// Compare two face bitmaps using pixel similarity
+private fun compareFaceBitmaps(bitmap1: android.graphics.Bitmap, bitmap2: android.graphics.Bitmap): Float {
+    try {
+        // Resize both to same size for comparison
+        val size = 128
+        val bmp1 = android.graphics.Bitmap.createScaledBitmap(bitmap1, size, size, true)
+        val bmp2 = android.graphics.Bitmap.createScaledBitmap(bitmap2, size, size, true)
+        
+        var totalDifference = 0.0
+        var pixelCount = 0
+        
+        for (x in 0 until size) {
+            for (y in 0 until size) {
+                val pixel1 = bmp1.getPixel(x, y)
+                val pixel2 = bmp2.getPixel(x, y)
+                
+                val r1 = android.graphics.Color.red(pixel1)
+                val g1 = android.graphics.Color.green(pixel1)
+                val b1 = android.graphics.Color.blue(pixel1)
+                
+                val r2 = android.graphics.Color.red(pixel2)
+                val g2 = android.graphics.Color.green(pixel2)
+                val b2 = android.graphics.Color.blue(pixel2)
+                
+                val diff = kotlin.math.abs(r1 - r2) + kotlin.math.abs(g1 - g2) + kotlin.math.abs(b1 - b2)
+                totalDifference += diff
+                pixelCount++
+            }
+        }
+        
+        // Calculate similarity (0-1, where 1 is identical)
+        val avgDifference = totalDifference / pixelCount
+        val maxPossibleDiff = 255.0 * 3 // Max difference per pixel (R+G+B)
+        val similarity = 1.0f - (avgDifference / maxPossibleDiff).toFloat()
+        
+        return similarity.coerceIn(0f, 1f)
+    } catch (e: Exception) {
+        android.util.Log.e("FaceScanner", "Error comparing bitmaps: ${e.message}")
+        return 0f
+    }
+}

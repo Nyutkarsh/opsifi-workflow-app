@@ -1,0 +1,1088 @@
+package com.opsifipunch.ui.screens
+
+import android.Manifest
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.Canvas
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.isGranted
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.opsifipunch.ui.theme.*
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlin.coroutines.suspendCoroutine
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun AddUserScreen(
+    onUserAdded: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+    
+    var userName by remember { mutableStateOf("") }
+    var capturedImages by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
+    var showCamera by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+    var isProcessing by remember { mutableStateOf(false) }
+    var processingStatus by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+    
+    val requiredImages = 3
+    val imagesRemaining = requiredImages - capturedImages.size
+    
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        // Clean White Header (matching Users List screen)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shadowElevation = 4.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextPrimary
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Add New User",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+        }
+        
+        if (showCamera && cameraPermissionState.status.isGranted) {
+            CameraCapture(
+                onImageCaptured = { bitmap ->
+                    capturedImage = bitmap
+                    showCamera = false
+                },
+                onError = { error ->
+                    errorMessage = error
+                    showCamera = false
+                }
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(BackgroundLight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp)
+            ) {
+                // Name Input
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp)
+                    ) {
+                        Text(
+                            text = "User Information",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        OutlinedTextField(
+                            value = userName,
+                            onValueChange = { userName = it },
+                            label = { Text("Full Name") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Name"
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = PrimaryPurple,
+                                focusedLabelColor = PrimaryPurple,
+                                focusedLeadingIconColor = PrimaryPurple
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                // Photo Capture
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FaceRetouchingNatural,
+                                contentDescription = "Face",
+                                tint = PrimaryPurple,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Face Verification",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        if (capturedImage != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(200.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.LightGray)
+                            ) {
+                                Image(
+                                    bitmap = capturedImage!!.asImageBitmap(),
+                                    contentDescription = "Captured Face",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            
+                            Spacer(modifier = Modifier.height(16.dp))
+                            
+                            TextButton(onClick = { capturedImage = null }) {
+                                Text("Retake Photo", color = PrimaryPurple)
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(200.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.LightGray),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "No Photo",
+                                    modifier = Modifier.size(80.dp),
+                                    tint = Color.Gray
+                                )
+                            }
+                            
+                            Spacer(modifier = Modifier.height(16.dp))
+                            
+                            Button(
+                                onClick = {
+                                    if (cameraPermissionState.status.isGranted) {
+                                        showCamera = true
+                                    } else {
+                                        cameraPermissionState.launchPermissionRequest()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent
+                                ),
+                                contentPadding = PaddingValues(),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            brush = Brush.horizontalGradient(
+                                                colors = listOf(GradientStart, GradientEnd)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.CameraAlt,
+                                            contentDescription = "Camera",
+                                            tint = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "Start Face Scan",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = errorMessage!!,
+                        color = AccentRed,
+                        fontSize = 14.sp
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                // Save Button
+                Button(
+                    onClick = {
+                        if (userName.isBlank()) {
+                            errorMessage = "Please enter a name"
+                        } else if (capturedImage == null) {
+                            errorMessage = "Please capture a face photo"
+                        } else {
+                            isSaving = true
+                            coroutineScope.launch {
+                                try {
+                                    android.util.Log.d("AddUser", "🔄 Starting to save user: $userName")
+                                    
+                                    // Extract face descriptor directly from the captured image (SAME as scanner)
+                                    val descriptor = extractFaceDescriptorFromBitmap(context, capturedImage!!)
+                                    
+                                    if (descriptor == null || descriptor.isEmpty()) {
+                                        errorMessage = "Could not detect face features. Please retake."
+                                        isSaving = false
+                                        return@launch
+                                    }
+                                    
+                                    android.util.Log.d("AddUser", "✓ Face descriptor extracted: ${descriptor.size} values")
+                                    android.util.Log.d("AddUser", "📊 Descriptor values: ${descriptor.take(5)}")
+                                    
+                                    // Save image to internal storage
+                                    val photoPath = saveImageToInternalStorage(context, capturedImage!!, userName)
+                                    
+                                    // Convert descriptor to JSON (same format as scanner uses)
+                                    val descriptorJson = org.json.JSONArray(descriptor).toString()
+                                    
+                                    android.util.Log.d("AddUser", "🔢 Descriptor JSON length: ${descriptorJson.length} chars")
+                                    android.util.Log.d("AddUser", "📊 Descriptor size: ${descriptor.size} dimensions")
+                                    
+                                    // Create user object
+                                    val user = com.opsifipunch.data.model.User(
+                                        name = userName.trim(),
+                                        photoPath = photoPath,
+                                        faceEmbedding = descriptorJson,
+                                        timestamp = System.currentTimeMillis()
+                                    )
+                                    
+                                    android.util.Log.d("AddUser", "💾 Saving user to database...")
+                                    android.util.Log.d("AddUser", "   Name: ${user.name}")
+                                    android.util.Log.d("AddUser", "   Photo: ${user.photoPath}")
+                                    android.util.Log.d("AddUser", "   Descriptor size: ${descriptorJson.length} chars")
+                                    
+                                    // Save to database
+                                    val database = com.opsifipunch.data.database.AppDatabase.getDatabase(context)
+                                    val userId = database.userDao().insertUser(user)
+                                    
+                                    android.util.Log.d("AddUser", "✓✓✓ User saved successfully! ID=$userId")
+                                    
+                                    // Verify it was saved
+                                    val savedUser = database.userDao().getUserById(userId.toInt())
+                                    if (savedUser != null) {
+                                        android.util.Log.d("AddUser", "✓✓✓ Verification: User found in database")
+                                        android.util.Log.d("AddUser", "✓✓✓ Stored embedding length: ${savedUser.faceEmbedding.length}")
+                                    } else {
+                                        android.util.Log.e("AddUser", "❌ User not found in database after save!")
+                                    }
+                                    
+                                    // Navigate back
+                                    onUserAdded()
+                                } catch (e: Exception) {
+                                    android.util.Log.e("AddUser", "❌ Error saving user: ${e.message}", e)
+                                    errorMessage = "Failed to save user: ${e.message}"
+                                    isSaving = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isSaving,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent
+                    ),
+                    contentPadding = PaddingValues(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(GradientStart, GradientEnd)
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "Save User",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CameraCapture(
+    onImageCaptured: (Bitmap) -> Unit,
+    onError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+    val previewView = remember { PreviewView(context) }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    
+    // Simple states
+    var faceDetected by remember { mutableStateOf(false) }
+    var isCapturing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    
+    // Simple face detector
+    val faceDetector = remember {
+        com.google.mlkit.vision.face.FaceDetection.getClient(
+            com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+                .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setMinFaceSize(0.2f)
+                .build()
+        )
+    }
+    
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Camera Preview
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize()
+        )
+        
+        LaunchedEffect(cameraProviderFuture) {
+            val cameraProvider = cameraProviderFuture.get()
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+            
+            imageCapture = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .build()
+            
+            // Simple face detection analyzer
+            val imageAnalyzer = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+                .also { analysis ->
+                    analysis.setAnalyzer(Executors.newSingleThreadExecutor()) { imageProxy ->
+                        val mediaImage = imageProxy.image
+                        if (mediaImage != null) {
+                            val image = com.google.mlkit.vision.common.InputImage.fromMediaImage(
+                                mediaImage,
+                                imageProxy.imageInfo.rotationDegrees
+                            )
+                            
+                            faceDetector.process(image)
+                                .addOnSuccessListener { faces ->
+                                    faceDetected = faces.isNotEmpty()
+                                }
+                                .addOnCompleteListener {
+                                    imageProxy.close()
+                                }
+                        } else {
+                            imageProxy.close()
+                        }
+                    }
+                }
+            
+            val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
+            
+            try {
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    cameraSelector,
+                    preview,
+                    imageCapture,
+                    imageAnalyzer
+                )
+            } catch (e: Exception) {
+                onError("Failed to start camera: ${e.message}")
+            }
+        }
+        
+        // Overlay UI
+        Box(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Dark overlay with oval cutout (simulated)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // Semi-transparent dark background
+                drawRect(
+                    color = Color.Black.copy(alpha = 0.6f),
+                    size = size
+                )
+                
+                // Clear oval area for face
+                val ovalWidth = size.width * 0.7f
+                val ovalHeight = size.height * 0.45f
+                val ovalLeft = (size.width - ovalWidth) / 2
+                val ovalTop = (size.height - ovalHeight) / 2 - 50f
+                
+                drawOval(
+                    color = Color.Transparent,
+                    topLeft = androidx.compose.ui.geometry.Offset(ovalLeft, ovalTop),
+                    size = androidx.compose.ui.geometry.Size(ovalWidth, ovalHeight),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.Clear
+                )
+            }
+            
+            // Face guide oval border
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val ovalWidth = size.width * 0.7f
+                val ovalHeight = size.height * 0.45f
+                val ovalLeft = (size.width - ovalWidth) / 2
+                val ovalTop = (size.height - ovalHeight) / 2 - 50f
+                
+                drawOval(
+                    color = if (faceDetected) AccentGreen else Color.White,
+                    topLeft = androidx.compose.ui.geometry.Offset(ovalLeft, ovalTop),
+                    size = androidx.compose.ui.geometry.Size(ovalWidth, ovalHeight),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6f)
+                )
+            }
+            
+            // Top instruction text
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 60.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = if (faceDetected) "✓ Face Detected!" else "📸 Position Your Face",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .background(
+                            color = if (faceDetected) AccentGreen.copy(alpha = 0.8f) else Color.Black.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                )
+            }
+            
+            // Capture button
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Status indicator
+                Row(
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .background(
+                                color = if (faceDetected) AccentGreen else AccentRed,
+                                shape = CircleShape
+                            )
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (faceDetected) "Face Detected" else "No Face",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White
+                    )
+                }
+                
+                Button(
+                    onClick = {
+                        if (!isCapturing) {
+                            isCapturing = true
+                            android.util.Log.d("AddUser", "📸 Capturing image...")
+                            val capture = imageCapture
+                            if (capture == null) {
+                                android.util.Log.e("AddUser", "❌ ImageCapture is null")
+                                isCapturing = false
+                                return@Button
+                            }
+                            
+                            capture.takePicture(
+                                Executors.newSingleThreadExecutor(),
+                                object : ImageCapture.OnImageCapturedCallback() {
+                                    override fun onCaptureSuccess(imgProxy: ImageProxy) {
+                                        android.util.Log.d("AddUser", "✓ Image captured successfully")
+                                        val bitmap = imgProxy.toBitmap()
+                                        val rotatedBitmap = rotateBitmap(bitmap, imgProxy.imageInfo.rotationDegrees.toFloat())
+                                        imgProxy.close()
+                                        onImageCaptured(rotatedBitmap)
+                                    }
+                                    
+                                    override fun onError(exception: ImageCaptureException) {
+                                        android.util.Log.e("AddUser", "❌ Capture error: ${exception.message}")
+                                        isCapturing = false
+                                        onError("Capture failed: ${exception.message}")
+                                    }
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isCapturing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (faceDetected) AccentGreen else PrimaryPurple
+                    ),
+                    shape = CircleShape,
+                    modifier = Modifier.size(70.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "Capture Photo",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Text(
+                    text = if (faceDetected) "Tap to Capture" else "Show Your Face",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+private fun ImageProxy.toBitmap(): Bitmap {
+    val buffer = planes[0].buffer
+    val bytes = ByteArray(buffer.remaining())
+    buffer.get(bytes)
+    return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+}
+
+private fun rotateBitmap(bitmap: Bitmap, degrees: Float): Bitmap {
+    val matrix = Matrix()
+    matrix.postRotate(degrees)
+    matrix.postScale(-1f, 1f) // Mirror for front camera
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+}
+
+private fun saveImageToInternalStorage(context: Context, bitmap: Bitmap, userName: String): String {
+    // Create faces directory if it doesn't exist
+    val facesDir = java.io.File(context.filesDir, "faces")
+    if (!facesDir.exists()) {
+        facesDir.mkdirs()
+    }
+    
+    // Create unique filename
+    val timestamp = System.currentTimeMillis()
+    val sanitizedName = userName.replace(Regex("[^a-zA-Z0-9]"), "_")
+    val fileName = "user_${sanitizedName}_$timestamp.jpg"
+    val file = java.io.File(facesDir, fileName)
+    
+    // Save bitmap to file
+    java.io.FileOutputStream(file).use { out ->
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+    }
+    
+    return file.absolutePath
+}
+
+// Detect and crop face from image
+/**
+ * Extract face descriptor from bitmap - USES FaceNetHelper for accurate 128-D embedding
+ */
+private suspend fun extractFaceDescriptorFromBitmap(context: Context, bitmap: Bitmap): List<Float>? = suspendCoroutine { continuation ->
+    val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+    
+    val options = com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+        .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+        .setLandmarkMode(com.google.mlkit.vision.face.FaceDetectorOptions.LANDMARK_MODE_ALL)
+        .setMinFaceSize(0.15f)
+        .build()
+    
+    val detector = com.google.mlkit.vision.face.FaceDetection.getClient(options)
+    
+    detector.process(image)
+        .addOnSuccessListener { faces ->
+            if (faces.isEmpty()) {
+                android.util.Log.e("AddUser", "❌ No face detected in image")
+                continuation.resume(null)
+                return@addOnSuccessListener
+            }
+            
+            val face = faces[0]
+            android.util.Log.d("AddUser", "✓ Face detected, cropping and generating embedding...")
+            
+            try {
+                // Crop face from bitmap
+                val bounds = face.boundingBox
+                val padding = 0.2f
+                val paddingX = (bounds.width() * padding).toInt()
+                val paddingY = (bounds.height() * padding).toInt()
+                
+                val left = maxOf(0, bounds.left - paddingX)
+                val top = maxOf(0, bounds.top - paddingY)
+                val right = minOf(bitmap.width, bounds.right + paddingX)
+                val bottom = minOf(bitmap.height, bounds.bottom + paddingY)
+                
+                val croppedFace = Bitmap.createBitmap(
+                    bitmap,
+                    left,
+                    top,
+                    right - left,
+                    bottom - top
+                )
+                
+                android.util.Log.d("AddUser", "✓ Face cropped: ${croppedFace.width}x${croppedFace.height}")
+                
+                // Generate 128-D embedding using FaceNetHelper
+                val faceNetHelper = com.opsifipunch.utils.FaceNetHelper(context)
+                val embedding = faceNetHelper.getFaceEmbedding(croppedFace)
+                faceNetHelper.close()
+                
+                if (embedding == null || embedding.isEmpty()) {
+                    android.util.Log.e("AddUser", "❌ Failed to generate embedding")
+                    continuation.resume(null)
+                    return@addOnSuccessListener
+                }
+                
+                android.util.Log.d("AddUser", "✓ Generated 128-D embedding")
+                android.util.Log.d("AddUser", "📊 First 10 values: ${embedding.take(10).toList()}")
+                
+                continuation.resume(embedding.toList())
+                
+            } catch (e: Exception) {
+                android.util.Log.e("AddUser", "❌ Error extracting embedding: ${e.message}", e)
+                continuation.resume(null)
+            }
+        }
+        .addOnFailureListener { e ->
+            android.util.Log.e("AddUser", "❌ Face detection failed: ${e.message}")
+            continuation.resume(null)
+        }
+}
+
+private suspend fun detectAndCropFace(context: Context, bitmap: Bitmap): Bitmap? = suspendCoroutine { continuation ->
+    android.util.Log.d("AddUser", "📸 Detecting face for cropping...")
+    
+    val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+    
+    val options = com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+        .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+        .setMinFaceSize(0.15f)
+        .build()
+    
+    val detector = com.google.mlkit.vision.face.FaceDetection.getClient(options)
+    
+    detector.process(image)
+        .addOnSuccessListener { faces ->
+            if (faces.isEmpty()) {
+                android.util.Log.e("AddUser", "❌ No face detected!")
+                continuation.resume(null)
+            } else {
+                val face = faces[0]
+                val bounds = face.boundingBox
+                
+                // Add 20% padding around face
+                val padding = (bounds.width() * 0.2f).toInt()
+                val left = (bounds.left - padding).coerceAtLeast(0)
+                val top = (bounds.top - padding).coerceAtLeast(0)
+                val right = (bounds.right + padding).coerceAtMost(bitmap.width)
+                val bottom = (bounds.bottom + padding).coerceAtMost(bitmap.height)
+                
+                val width = right - left
+                val height = bottom - top
+                
+                if (width > 0 && height > 0) {
+                    val croppedFace = Bitmap.createBitmap(bitmap, left, top, width, height)
+                    android.util.Log.d("AddUser", "✓ Face cropped successfully")
+                    continuation.resume(croppedFace)
+                } else {
+                    android.util.Log.e("AddUser", "❌ Invalid face bounds")
+                    continuation.resume(null)
+                }
+            }
+        }
+        .addOnFailureListener { e ->
+            android.util.Log.e("AddUser", "❌ Face detection failed: ${e.message}")
+            continuation.resume(null)
+        }
+}
+
+// Extract a simple but effective face descriptor using ML Kit landmarks
+private suspend fun extractSimpleFaceDescriptor(context: Context, bitmap: Bitmap): List<Float> = suspendCoroutine { continuation ->
+    android.util.Log.d("AddUser", "📸 Extracting face descriptor...")
+    
+    val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+    
+    val options = com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+        .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+        .setLandmarkMode(com.google.mlkit.vision.face.FaceDetectorOptions.LANDMARK_MODE_ALL)
+        .setClassificationMode(com.google.mlkit.vision.face.FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+        .setMinFaceSize(0.15f)
+        .build()
+    
+    val detector = com.google.mlkit.vision.face.FaceDetection.getClient(options)
+    
+    detector.process(image)
+        .addOnSuccessListener { faces ->
+            if (faces.isEmpty()) {
+                android.util.Log.e("AddUser", "❌ No face detected!")
+                continuation.resume(emptyList())
+            } else {
+                val face = faces[0]
+                val descriptor = mutableListOf<Float>()
+                
+                // Get all available landmarks
+                val leftEye = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE)
+                val rightEye = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE)
+                val noseBase = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.NOSE_BASE)
+                val leftMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_LEFT)
+                val rightMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_RIGHT)
+                val bottomMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_BOTTOM)
+                val leftCheek = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_CHEEK)
+                val rightCheek = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_CHEEK)
+                
+                // Check we have minimum required landmarks
+                if (leftEye == null || rightEye == null || noseBase == null) {
+                    android.util.Log.e("AddUser", "❌ Missing critical landmarks!")
+                    continuation.resume(emptyList())
+                    return@addOnSuccessListener
+                }
+                
+                val bounds = face.boundingBox
+                val faceWidth = bounds.width().toFloat()
+                val faceHeight = bounds.height().toFloat()
+                
+                // Helper to calculate normalized distance
+                fun dist(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+                    val dx = x2 - x1
+                    val dy = y2 - y1
+                    return kotlin.math.sqrt(dx * dx + dy * dy)
+                }
+                
+                // 1. Eye distance (normalized)
+                val eyeDist = dist(leftEye.position.x, leftEye.position.y, rightEye.position.x, rightEye.position.y) / faceWidth
+                descriptor.add(eyeDist)
+                
+                // 2. Left eye to nose distance
+                val leftEyeNose = dist(leftEye.position.x, leftEye.position.y, noseBase.position.x, noseBase.position.y) / faceHeight
+                descriptor.add(leftEyeNose)
+                
+                // 3. Right eye to nose distance
+                val rightEyeNose = dist(rightEye.position.x, rightEye.position.y, noseBase.position.x, noseBase.position.y) / faceHeight
+                descriptor.add(rightEyeNose)
+                
+                // 4. Nose to mouth distances (if available)
+                leftMouth?.let {
+                    val noseMouth = dist(noseBase.position.x, noseBase.position.y, it.position.x, it.position.y) / faceHeight
+                    descriptor.add(noseMouth)
+                } ?: descriptor.add(0.3f)
+                
+                rightMouth?.let {
+                    val noseMouth = dist(noseBase.position.x, noseBase.position.y, it.position.x, it.position.y) / faceHeight
+                    descriptor.add(noseMouth)
+                } ?: descriptor.add(0.3f)
+                
+                // 5. Mouth width (if available)
+                if (leftMouth != null && rightMouth != null) {
+                    val mouthWidth = dist(leftMouth.position.x, leftMouth.position.y, rightMouth.position.x, rightMouth.position.y) / faceWidth
+                    descriptor.add(mouthWidth)
+                } else {
+                    descriptor.add(0.3f)
+                }
+                
+                // 6. Face aspect ratio
+                descriptor.add(faceWidth / faceHeight)
+                
+                // 7. Eye line Y position (relative to face)
+                val eyeLineY = (leftEye.position.y + rightEye.position.y) / 2
+                descriptor.add((eyeLineY - bounds.top) / faceHeight)
+                
+                // 8. Nose Y position (relative to face)
+                descriptor.add((noseBase.position.y - bounds.top) / faceHeight)
+                
+                // 9. Cheek positions (if available)
+                leftCheek?.let {
+                    descriptor.add((it.position.x - bounds.left) / faceWidth)
+                    descriptor.add((it.position.y - bounds.top) / faceHeight)
+                } ?: run {
+                    descriptor.add(0.3f)
+                    descriptor.add(0.6f)
+                }
+                
+                rightCheek?.let {
+                    descriptor.add((it.position.x - bounds.left) / faceWidth)
+                    descriptor.add((it.position.y - bounds.top) / faceHeight)
+                } ?: run {
+                    descriptor.add(0.7f)
+                    descriptor.add(0.6f)
+                }
+                
+                android.util.Log.d("AddUser", "✓ Face descriptor created with ${descriptor.size} values")
+                continuation.resume(descriptor)
+            }
+        }
+        .addOnFailureListener { e ->
+            android.util.Log.e("AddUser", "❌ Face detection failed: ${e.message}")
+            continuation.resume(emptyList())
+        }
+}
+
+private suspend fun extractFaceFeatures(context: Context, bitmap: Bitmap): List<Float> = suspendCoroutine { continuation ->
+    android.util.Log.d("AddUser", "📸 Extracting face features from image...")
+    
+    val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+    
+    val options = com.google.mlkit.vision.face.FaceDetectorOptions.Builder()
+        .setPerformanceMode(com.google.mlkit.vision.face.FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+        .setLandmarkMode(com.google.mlkit.vision.face.FaceDetectorOptions.LANDMARK_MODE_ALL)
+        .setClassificationMode(com.google.mlkit.vision.face.FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+        .setMinFaceSize(0.1f)
+        .build()
+    
+    val detector = com.google.mlkit.vision.face.FaceDetection.getClient(options)
+    
+    detector.process(image)
+        .addOnSuccessListener { faces ->
+            if (faces.isEmpty()) {
+                android.util.Log.e("AddUser", "❌ No face detected in image!")
+                continuation.resume(emptyList())
+            } else {
+                val face = faces[0]
+                android.util.Log.d("AddUser", "✓ Face detected! Extracting geometric features...")
+                
+                // Get all facial landmarks
+                val leftEye = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE)
+                val rightEye = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE)
+                val noseBase = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.NOSE_BASE)
+                val leftMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_LEFT)
+                val rightMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_RIGHT)
+                val bottomMouth = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_BOTTOM)
+                val leftCheek = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_CHEEK)
+                val rightCheek = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_CHEEK)
+                val leftEar = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EAR)
+                val rightEar = face.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EAR)
+                
+                // Check if we have all required landmarks
+                if (leftEye == null || rightEye == null || noseBase == null || 
+                    leftMouth == null || rightMouth == null) {
+                    android.util.Log.e("AddUser", "❌ Missing critical landmarks!")
+                    continuation.resume(emptyList())
+                    return@addOnSuccessListener
+                }
+                
+                android.util.Log.d("AddUser", "✓ All landmarks detected, calculating geometric ratios...")
+                
+                // Extract GEOMETRIC features - ratios and distances that are unique to each face
+                val features = mutableListOf<Float>()
+                val bounds = face.boundingBox
+                val faceWidth = bounds.width().toFloat()
+                val faceHeight = bounds.height().toFloat()
+                
+                // Helper function to calculate distance between two points
+                fun distance(x1: Float, y1: Float, x2: Float, y2: Float): Float {
+                    return kotlin.math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1))
+                }
+                
+                // 1. Eye Distance Ratio (normalized by face width)
+                val eyeDistance = distance(leftEye.position.x, leftEye.position.y, 
+                                          rightEye.position.x, rightEye.position.y)
+                features.add(eyeDistance / faceWidth)
+                
+                // 2. Eye to Nose Distance Ratios
+                val leftEyeToNose = distance(leftEye.position.x, leftEye.position.y,
+                                            noseBase.position.x, noseBase.position.y)
+                features.add(leftEyeToNose / faceHeight)
+                
+                val rightEyeToNose = distance(rightEye.position.x, rightEye.position.y,
+                                             noseBase.position.x, noseBase.position.y)
+                features.add(rightEyeToNose / faceHeight)
+                
+                // 3. Nose to Mouth Distance
+                val noseToMouthLeft = distance(noseBase.position.x, noseBase.position.y,
+                                              leftMouth.position.x, leftMouth.position.y)
+                features.add(noseToMouthLeft / faceHeight)
+                
+                val noseToMouthRight = distance(noseBase.position.x, noseBase.position.y,
+                                               rightMouth.position.x, rightMouth.position.y)
+                features.add(noseToMouthRight / faceHeight)
+                
+                // 4. Mouth Width Ratio
+                val mouthWidth = distance(leftMouth.position.x, leftMouth.position.y,
+                                         rightMouth.position.x, rightMouth.position.y)
+                features.add(mouthWidth / faceWidth)
+                
+                // 5. Face Proportions
+                features.add(faceWidth / faceHeight) // Face aspect ratio
+                
+                // 6. Eye Positions relative to face center
+                val faceCenterX = bounds.centerX().toFloat()
+                val faceCenterY = bounds.centerY().toFloat()
+                
+                features.add((leftEye.position.x - faceCenterX) / faceWidth)
+                features.add((leftEye.position.y - faceCenterY) / faceHeight)
+                features.add((rightEye.position.x - faceCenterX) / faceWidth)
+                features.add((rightEye.position.y - faceCenterY) / faceHeight)
+                
+                // 7. Nose position relative to face center
+                features.add((noseBase.position.x - faceCenterX) / faceWidth)
+                features.add((noseBase.position.y - faceCenterY) / faceHeight)
+                
+                // 8. Mouth position relative to face center
+                val mouthCenterX = (leftMouth.position.x + rightMouth.position.x) / 2
+                val mouthCenterY = (leftMouth.position.y + rightMouth.position.y) / 2
+                features.add((mouthCenterX - faceCenterX) / faceWidth)
+                features.add((mouthCenterY - faceCenterY) / faceHeight)
+                
+                // 9. Cheek distances (if available)
+                leftCheek?.let {
+                    val cheekToEye = distance(it.position.x, it.position.y,
+                                            leftEye.position.x, leftEye.position.y)
+                    features.add(cheekToEye / faceWidth)
+                } ?: features.add(0.5f)
+                
+                rightCheek?.let {
+                    val cheekToEye = distance(it.position.x, it.position.y,
+                                            rightEye.position.x, rightEye.position.y)
+                    features.add(cheekToEye / faceWidth)
+                } ?: features.add(0.5f)
+                
+                // 10. Ear distances (if available)
+                leftEar?.let {
+                    val earToEye = distance(it.position.x, it.position.y,
+                                          leftEye.position.x, leftEye.position.y)
+                    features.add(earToEye / faceWidth)
+                } ?: features.add(0.5f)
+                
+                rightEar?.let {
+                    val earToEye = distance(it.position.x, it.position.y,
+                                          rightEye.position.x, rightEye.position.y)
+                    features.add(earToEye / faceWidth)
+                } ?: features.add(0.5f)
+                
+                // 11. Vertical face ratios (upper face vs lower face)
+                val eyeLineY = (leftEye.position.y + rightEye.position.y) / 2
+                val noseY = noseBase.position.y
+                val mouthY = mouthCenterY
+                
+                val upperFaceRatio = (noseY - eyeLineY) / faceHeight
+                val lowerFaceRatio = (mouthY - noseY) / faceHeight
+                features.add(upperFaceRatio)
+                features.add(lowerFaceRatio)
+                
+                android.util.Log.d("AddUser", "✓ Extracted ${features.size} GEOMETRIC face features")
+                android.util.Log.d("AddUser", "📊 Feature values (first 10): ${features.take(10)}")
+                android.util.Log.d("AddUser", "📏 Eye distance ratio: ${features[0]}")
+                android.util.Log.d("AddUser", "📏 Face aspect ratio: ${features[6]}")
+                android.util.Log.d("AddUser", "📏 Mouth width ratio: ${features[5]}")
+                
+                continuation.resume(features)
+            }
+        }
+        .addOnFailureListener { e ->
+            android.util.Log.e("AddUser", "❌ Face detection failed: ${e.message}", e)
+            continuation.resume(emptyList())
+        }
+}
