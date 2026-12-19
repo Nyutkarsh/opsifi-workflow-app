@@ -83,7 +83,7 @@ class EndPoints {
   static const String userListWithTaskId = "${baseUrl}user/user-list?task_id=";
   static const String imagePreLink = "'${mainUrl}/webservice/";
   static const String taskRequestFileBaseUrl =
-      "https://deyyrwy987or8.cloudfront.net";
+      "https://media.opsifi.in";
   static const String checkAppVersion =
       "${baseUrl}app-version/check-update-version";
   static const String departmentDetail = "${baseUrl}admin/department/detail/";

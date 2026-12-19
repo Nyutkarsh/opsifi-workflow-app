@@ -38,7 +38,7 @@ class FaceController extends GetxController {
 
   static const int requiredImages = 3;
   static const double _matchThreshold = 0.65;
-  static const String _cloudfrontBase = 'https://deyyrwy987or8.cloudfront.net';
+  static const String _cloudfrontBase = 'https://media.opsifi.in';
   static const int _attendanceCooldownMinutes = 15;
 
   final FaceNetModel _faceNetModel = FaceNetModel();
