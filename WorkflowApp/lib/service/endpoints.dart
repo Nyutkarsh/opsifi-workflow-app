@@ -2,6 +2,7 @@ class EndPoints {
   // static const String mainUrl = 'http://192.168.29.32:9080';
   // static const String mainUrl = "https://dcc94adaccda.ngrok-free.app";
   static const String mainUrl = "https://api.opsifi.in";
+  static const String mainWsUrl = "wss://api.opsifi.in";
 
   static const String baseUrl = '${mainUrl}/workflow_api/api/v1/';
   static const String surveyBaseUrl = baseUrl;
