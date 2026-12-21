@@ -64,7 +64,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // Sign with the release keystore when it is present (android/app/lightinfotech.jks);
+            // otherwise fall back to the debug key so demo builds still produce an installable APK.
+            signingConfig file('lightinfotech.jks').exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 
