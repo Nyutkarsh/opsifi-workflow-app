@@ -1,6 +1,6 @@
 class MyStrings {
   //login
-  static const String appName = 'BKD';
+  static const String appName = 'Opsifi';
   static const String signIn = 'Sign In';
   static const String logInAs = 'Login as';
   static const String signInDesc = 'Welcome back, you have been missed';

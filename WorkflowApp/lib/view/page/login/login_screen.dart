@@ -1,15 +1,15 @@
-import 'package:bkd_flutter/controller/common_controller/common_controller.dart';
-import 'package:bkd_flutter/controller/login/login_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/images.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/utils/svg.dart';
-import 'package:bkd_flutter/utils/validator.dart';
-import 'package:bkd_flutter/view/widget/custom_elevated_button.dart';
-import 'package:bkd_flutter/view/widget/custom_text_form_field_with_label.dart';
+import 'package:opsifi_flutter/controller/common_controller/common_controller.dart';
+import 'package:opsifi_flutter/controller/login/login_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/images.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/svg.dart';
+import 'package:opsifi_flutter/utils/validator.dart';
+import 'package:opsifi_flutter/view/widget/custom_elevated_button.dart';
+import 'package:opsifi_flutter/view/widget/custom_text_form_field_with_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:focus_detector/focus_detector.dart';
@@ -127,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 Hero(
                                   tag: 'app_logo',
                                   child: Image.asset(
-                                    MyImages.bkdLogo,
+                                    MyImages.opsifiLogo,
                                     width: screenWidth * 0.28,
                                     fit: BoxFit.contain,
                                   ),

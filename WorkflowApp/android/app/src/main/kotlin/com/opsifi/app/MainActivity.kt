@@ -46,13 +46,13 @@ class MainActivity: FlutterActivity() {
                 setShowBadge(false)
             }
             
-            // BKD specific channel
-            val bkdChannel = NotificationChannel(
-                "foreground_service_channel_bkd",
+            // Opsifi foreground service channel
+            val opsifiChannel = NotificationChannel(
+                "foreground_service_channel_opsifi",
                 "OPSIFI Foreground Service",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "This channel is used for BKD foreground service notifications"
+                description = "This channel is used for Opsifi foreground service notifications"
                 enableVibration(false)
                 setShowBadge(false)
             }
@@ -60,7 +60,9 @@ class MainActivity: FlutterActivity() {
             // Create all channels
             notificationManager.createNotificationChannel(highImportanceChannel)
             notificationManager.createNotificationChannel(foregroundChannel)
-            notificationManager.createNotificationChannel(bkdChannel)
+            notificationManager.createNotificationChannel(opsifiChannel)
+            // Remove the channel used by older app versions (before the rename)
+            notificationManager.deleteNotificationChannel("foreground_service_channel_bkd")
             
             Log.d("MainActivity", "Notification channels created successfully")
         }

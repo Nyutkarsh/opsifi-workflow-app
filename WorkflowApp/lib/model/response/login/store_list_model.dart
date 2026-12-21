@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:bkd_flutter/model/response/login/login_model.dart';
+import 'package:opsifi_flutter/model/response/login/login_model.dart';
 
 StoreListResponse storeListResponseFromJson(String str) =>
     StoreListResponse.fromJson(json.decode(str));

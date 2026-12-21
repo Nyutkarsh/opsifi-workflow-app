@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:bkd_flutter/controller/attendance/face_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/view/page/main/attendance/sequential_face_capture_screen.dart';
+import 'package:opsifi_flutter/controller/attendance/face_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/view/page/main/attendance/sequential_face_capture_screen.dart';
 
 class NewScreen extends StatelessWidget {
   const NewScreen({super.key});

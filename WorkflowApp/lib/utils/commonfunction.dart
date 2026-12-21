@@ -1,4 +1,4 @@
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 
 String addStoreIdWithApi(String url,
     {bool? isAmpersand = false, String? date}) {

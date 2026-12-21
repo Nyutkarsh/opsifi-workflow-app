@@ -1,4 +1,4 @@
-import 'package:bkd_flutter/model/local_db/product/product_db.dart';
+import 'package:opsifi_flutter/model/local_db/product/product_db.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 // ignore: depend_on_referenced_packages

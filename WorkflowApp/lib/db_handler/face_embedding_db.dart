@@ -1,6 +1,6 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:bkd_flutter/model/local_db/face_embedding/face_embedding.dart';
+import 'package:opsifi_flutter/model/local_db/face_embedding/face_embedding.dart';
 
 class FaceEmbeddingDb {
   static const String _dbName = 'face_recognition.db';

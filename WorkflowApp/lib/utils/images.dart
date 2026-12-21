@@ -2,7 +2,7 @@ class MyImages {
   static const imageRoot = "assets/images/";
 
   //login
-  static const bkdLogo = "${imageRoot}bkd_logo.png";
+  static const opsifiLogo = "${imageRoot}opsifi_logo.png";
   static const loginBackground = "${imageRoot}login_background.png";
   static const todayTask = "${imageRoot}today_task.png";
   static const noImage = "${imageRoot}noimage.jpg";

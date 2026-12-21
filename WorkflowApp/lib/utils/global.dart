@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/model/response/login/login_model.dart';
-import 'package:bkd_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/model/response/login/login_model.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
 
 class Globals {
   static String userName = "userName";

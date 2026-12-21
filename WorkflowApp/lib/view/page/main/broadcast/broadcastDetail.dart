@@ -1,8 +1,8 @@
-import 'package:bkd_flutter/controller/notification/notification_controller.dart';
-import 'package:bkd_flutter/model/response/broadcast/broeadcastList_model.dart'
+import 'package:opsifi_flutter/controller/notification/notification_controller.dart';
+import 'package:opsifi_flutter/model/response/broadcast/broeadcastList_model.dart'
     hide Image;
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/view/widget/showImagedialog.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/view/widget/showImagedialog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';

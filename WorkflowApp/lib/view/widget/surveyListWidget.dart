@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/model/response/surveyQuestions/surveylist_model.dart';
-import 'package:bkd_flutter/utils/enums.dart';
+import 'package:opsifi_flutter/model/response/surveyQuestions/surveylist_model.dart';
+import 'package:opsifi_flutter/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 

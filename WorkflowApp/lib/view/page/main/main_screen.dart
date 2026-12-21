@@ -1,15 +1,15 @@
-import 'package:bkd_flutter/controller/login/login_controller.dart';
-import 'package:bkd_flutter/controller/main/main_controller.dart';
-import 'package:bkd_flutter/controller/notification/notification_controller.dart';
-import 'package:bkd_flutter/service/background_service.dart';
-import 'package:bkd_flutter/service/background_service_bkd.dar.dart';
-import 'package:bkd_flutter/service/firebase_messaging_service.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/enums.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/utils/svg.dart';
+import 'package:opsifi_flutter/controller/login/login_controller.dart';
+import 'package:opsifi_flutter/controller/main/main_controller.dart';
+import 'package:opsifi_flutter/controller/notification/notification_controller.dart';
+import 'package:opsifi_flutter/service/background_service.dart';
+import 'package:opsifi_flutter/service/background_service_opsifi.dart';
+import 'package:opsifi_flutter/service/firebase_messaging_service.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/enums.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/svg.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -80,7 +80,7 @@ class _MainScreenState extends State<MainScreen> {
     requestBatteryOptimization();
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'foreground_service_channel_bkd',
+        channelId: 'foreground_service_channel_opsifi',
         channelName: 'Foreground Service',
         channelDescription: 'This channel is used for the foreground service.',
         channelImportance: NotificationChannelImportance.HIGH,

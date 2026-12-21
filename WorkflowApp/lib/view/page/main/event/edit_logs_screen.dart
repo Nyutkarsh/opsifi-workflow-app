@@ -1,13 +1,13 @@
 import 'dart:developer';
-import 'package:bkd_flutter/controller/main/event/event_controller.dart';
-import 'package:bkd_flutter/db_handler/logs_helper.dart';
-import 'package:bkd_flutter/model/local_db/logs/logs_db.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/utils/validator.dart';
-import 'package:bkd_flutter/view/widget/custom_elevated_button.dart';
-import 'package:bkd_flutter/view/widget/custom_text_form_field_with_label.dart';
+import 'package:opsifi_flutter/controller/main/event/event_controller.dart';
+import 'package:opsifi_flutter/db_handler/logs_helper.dart';
+import 'package:opsifi_flutter/model/local_db/logs/logs_db.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/validator.dart';
+import 'package:opsifi_flutter/view/widget/custom_elevated_button.dart';
+import 'package:opsifi_flutter/view/widget/custom_text_form_field_with_label.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

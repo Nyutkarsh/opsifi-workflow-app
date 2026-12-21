@@ -1,6 +1,6 @@
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/view/widget/surveyForm/surveyZoolImageWidget.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/view/widget/surveyForm/surveyZoolImageWidget.dart';
 import 'package:flutter/material.dart';
 
 class SurveyCheckBoxWidget extends StatefulWidget {

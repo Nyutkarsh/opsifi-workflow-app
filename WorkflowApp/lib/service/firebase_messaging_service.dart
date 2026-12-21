@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bkd_flutter/service/notification_service.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/service/notification_service.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -240,7 +240,7 @@ class FirebaseMessagingService with WidgetsBindingObserver {
         visibility: NotificationVisibility.public,
         colorized: true,
         color: Color(0xFF2196F3), // Blue color
-        largeIcon: DrawableResourceAndroidBitmap('bkd_logo'),
+        largeIcon: DrawableResourceAndroidBitmap('opsifi_logo'),
         styleInformation: BigTextStyleInformation(
           body,
           htmlFormatBigText: true,

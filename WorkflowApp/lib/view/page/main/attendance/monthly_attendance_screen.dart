@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 
 class MonthlyAttendanceScreen extends StatefulWidget {
   const MonthlyAttendanceScreen({super.key});

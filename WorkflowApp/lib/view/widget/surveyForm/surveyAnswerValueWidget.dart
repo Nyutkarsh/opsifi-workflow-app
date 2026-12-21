@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/enums.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/view/widget/custom_image_view.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/enums.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/view/widget/custom_image_view.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

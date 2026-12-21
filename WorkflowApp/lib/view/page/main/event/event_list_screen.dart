@@ -1,8 +1,8 @@
-import 'package:bkd_flutter/controller/main/event/event_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/controller/main/event/event_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';

@@ -1,7 +1,7 @@
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/images.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/utils/validator.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/images.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/validator.dart';
 import 'package:flutter/material.dart';
 import 'package:super_tooltip/super_tooltip.dart';
 

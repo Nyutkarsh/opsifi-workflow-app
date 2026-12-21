@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:developer';
 
-import 'package:bkd_flutter/model/request/signup/signup_request_model.dart';
-import 'package:bkd_flutter/model/response/signup/signup_response_model.dart';
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/view/widget/custom_toast.dart';
+import 'package:opsifi_flutter/model/request/signup/signup_request_model.dart';
+import 'package:opsifi_flutter/model/response/signup/signup_response_model.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/view/widget/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;

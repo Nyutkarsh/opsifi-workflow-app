@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 

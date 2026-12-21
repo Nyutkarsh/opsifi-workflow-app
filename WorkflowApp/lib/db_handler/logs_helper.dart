@@ -1,7 +1,7 @@
 import 'dart:io' as io;
 
-import 'package:bkd_flutter/model/local_db/logs/logs_db.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/model/local_db/logs/logs_db.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';

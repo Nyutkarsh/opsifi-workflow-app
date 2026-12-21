@@ -1,8 +1,8 @@
-import 'package:bkd_flutter/controller/task_detail/task_detail_controller.dart';
-import 'package:bkd_flutter/model/response/user/dynamic_user_list_model.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/controller/task_detail/task_detail_controller.dart';
+import 'package:opsifi_flutter/model/response/user/dynamic_user_list_model.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

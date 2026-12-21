@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:app_badge_plus/app_badge_plus.dart';
-import 'package:bkd_flutter/controller/main/event/event_controller.dart';
-import 'package:bkd_flutter/controller/main/issues/issues_controller.dart';
-import 'package:bkd_flutter/controller/main/main_controller.dart';
-import 'package:bkd_flutter/controller/task_detail/task_detail_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/controller/main/event/event_controller.dart';
+import 'package:opsifi_flutter/controller/main/issues/issues_controller.dart';
+import 'package:opsifi_flutter/controller/main/main_controller.dart';
+import 'package:opsifi_flutter/controller/task_detail/task_detail_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
@@ -34,7 +34,7 @@ class NotificationService {
 
   Future<void> initNotification() async {
     AndroidInitializationSettings initializationSettingsAndroid =
-        const AndroidInitializationSettings('bkd_logo');
+        const AndroidInitializationSettings('opsifi_logo');
 
     var initializationSettingsIOS = DarwinInitializationSettings(
         requestAlertPermission: true,

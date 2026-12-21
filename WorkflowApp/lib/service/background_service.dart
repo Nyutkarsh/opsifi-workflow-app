@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:bkd_flutter/service/websocket_service.dart';
+import 'package:opsifi_flutter/service/websocket_service.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 class WebSocketTaskHandler extends TaskHandler {

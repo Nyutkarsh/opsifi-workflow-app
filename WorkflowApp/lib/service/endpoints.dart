@@ -54,7 +54,7 @@ class EndPoints {
   static const String taskDetail = "${baseUrl}task/detail/";
   static const String taskAssignees = "${baseUrl}task/assignees/";
   static const String workflowTaskDetails =
-      "${mainUrl}/workflow_api/bkdapp/api_controller/task/workflow-task-details";
+      "${mainUrl}/workflow_api/opsifiapp/api_controller/task/workflow-task-details";
   static const String taskAssignUser = "${baseUrl}task/task-assign-user";
   static const String taskStatusChange = "${baseUrl}task/task-status-change";
   static const String taskUpdateChecklist = "${baseUrl}task/update-checklist";
@@ -70,7 +70,7 @@ class EndPoints {
   static const String generateSignedUrlsFromKeys =
       "${baseUrl}task/generate-signed-urls-from-keys";
   static const String addTaskFiles =
-      "${mainUrl}/workflow_api/bkdapp/api_controller/task/add-task-files";
+      "${mainUrl}/workflow_api/opsifiapp/api_controller/task/add-task-files";
   static const String notificationList = "${baseUrl}notification/list";
   static const String notificationBroadcastList =
       "${baseUrl}notification/brodcast-list";
@@ -90,12 +90,12 @@ class EndPoints {
   static const String departmentDetail = "${baseUrl}admin/department/detail/";
   static const String userList = "${mainUrl}/api/user/user/list";
   static const String taskCreate =
-      "${mainUrl}/workflow_api/bkdapp/api_controller/task/create-task";
+      "${mainUrl}/workflow_api/opsifiapp/api_controller/task/create-task";
   static const String businessUserCategoryList =
       "${mainUrl}/api/user/business-user-category/list";
   static const String dynamicUserList = "${mainUrl}/api/user/user/list";
   static const String workflowList =
-      "${mainUrl}/workflow_api/bkdapp/api_controller/task/workflow-list";
+      "${mainUrl}/workflow_api/opsifiapp/api_controller/task/workflow-list";
 
   // Attendance / Face Recognition endpoints
   static const String markAttendance = "${mainUrl}/api/checkIn/attendance/mark";

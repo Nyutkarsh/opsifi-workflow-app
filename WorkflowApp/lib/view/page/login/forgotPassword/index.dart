@@ -1,7 +1,7 @@
-import 'package:bkd_flutter/controller/login/login_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/controller/login/login_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -77,7 +77,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 1.0
                               ])),
                       child: Image.asset(
-                        MyImages.bkdLogo,
+                        MyImages.opsifiLogo,
                         width: MediaQuery.of(context).size.width * 0.35,
                       ),
                     )

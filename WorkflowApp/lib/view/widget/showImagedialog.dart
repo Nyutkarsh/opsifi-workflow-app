@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/images.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/view/widget/custom_elevated_button.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/images.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/view/widget/custom_elevated_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';

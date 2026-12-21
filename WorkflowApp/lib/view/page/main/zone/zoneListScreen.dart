@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

@@ -1,4 +1,4 @@
-import 'package:bkd_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
 import 'package:flutter/material.dart';
 
 import '../../../utils/colors.dart';

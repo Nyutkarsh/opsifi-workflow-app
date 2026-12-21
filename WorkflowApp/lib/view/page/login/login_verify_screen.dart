@@ -1,7 +1,7 @@
-import 'package:bkd_flutter/controller/login/login_verify_controller.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/images.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/controller/login/login_verify_controller.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/images.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
@@ -29,9 +29,9 @@ class _LoginVerifyScreenState extends State<LoginVerifyScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // BKD Logo
+                // Opsifi logo
                 Image.asset(
-                  MyImages.bkdLogo,
+                  MyImages.opsifiLogo,
                   width: MediaQuery.of(context).size.width * 0.4,
                 ),
                 const SizedBox(height: 60),

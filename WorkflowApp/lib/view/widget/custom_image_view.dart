@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/view/widget/showImagedialog.dart';
-import 'package:bkd_flutter/view/widget/toolTipImageWidget.dart';
+import 'package:opsifi_flutter/view/widget/showImagedialog.dart';
+import 'package:opsifi_flutter/view/widget/toolTipImageWidget.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';

@@ -7,8 +7,8 @@ import 'package:get/get.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 
-import 'package:bkd_flutter/controller/attendance/face_controller.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/controller/attendance/face_controller.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 
 // Scan result states — mirrors Kotlin ScanResultNew
 enum _ScanState {

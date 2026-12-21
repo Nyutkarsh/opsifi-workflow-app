@@ -1,8 +1,8 @@
-import 'package:bkd_flutter/controller/task_detail/task_detail_controller.dart';
-import 'package:bkd_flutter/model/response/task_detail/workflow_task_detail_model.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/controller/task_detail/task_detail_controller.dart';
+import 'package:opsifi_flutter/model/response/task_detail/workflow_task_detail_model.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

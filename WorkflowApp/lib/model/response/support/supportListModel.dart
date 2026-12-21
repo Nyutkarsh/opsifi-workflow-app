@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:bkd_flutter/model/response/login/login_model.dart';
+import 'package:opsifi_flutter/model/response/login/login_model.dart';
 
 SupportListModel supportListModelFromJson(String str) =>
     SupportListModel.fromJson(json.decode(str));

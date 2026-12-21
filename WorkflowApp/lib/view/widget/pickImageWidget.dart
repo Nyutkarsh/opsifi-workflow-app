@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/view/widget/showImageFileBottomSheetWidget.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/view/widget/showImageFileBottomSheetWidget.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';

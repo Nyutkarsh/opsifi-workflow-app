@@ -4,7 +4,7 @@
 
 import 'dart:convert';
 
-import 'package:bkd_flutter/model/response/task_detail/task_detail_model.dart';
+import 'package:opsifi_flutter/model/response/task_detail/task_detail_model.dart';
 
 TaskListModel taskListModelFromJson(String str) =>
     TaskListModel.fromJson(json.decode(str));

@@ -1,11 +1,11 @@
-import 'package:bkd_flutter/controller/signup/signup_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/enums.dart';
-import 'package:bkd_flutter/utils/images.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/utils/svg.dart';
-import 'package:bkd_flutter/utils/validator.dart';
-import 'package:bkd_flutter/view/widget/custom_text_form_field_with_label.dart';
+import 'package:opsifi_flutter/controller/signup/signup_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/enums.dart';
+import 'package:opsifi_flutter/utils/images.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/svg.dart';
+import 'package:opsifi_flutter/utils/validator.dart';
+import 'package:opsifi_flutter/view/widget/custom_text_form_field_with_label.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -70,7 +70,7 @@ class _SignupScreenState extends State<SignupScreen>
                 Hero(
                   tag: 'app_logo',
                   child: Image.asset(
-                    MyImages.bkdLogo,
+                    MyImages.opsifiLogo,
                     width: screenWidth * 0.28,
                     fit: BoxFit.contain,
                   ),

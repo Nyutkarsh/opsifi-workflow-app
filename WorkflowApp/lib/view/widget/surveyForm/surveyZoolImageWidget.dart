@@ -1,4 +1,4 @@
-import 'package:bkd_flutter/view/widget/showImagedialog.dart';
+import 'package:opsifi_flutter/view/widget/showImagedialog.dart';
 import 'package:flutter/material.dart';
 
 class surveyZoomImageWidget extends StatelessWidget {

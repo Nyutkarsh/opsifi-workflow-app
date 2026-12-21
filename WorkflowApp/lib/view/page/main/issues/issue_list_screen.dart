@@ -1,11 +1,11 @@
-import 'package:bkd_flutter/controller/main/issues/issues_controller.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/enums.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/strings.dart';
-import 'package:bkd_flutter/utils/styles.dart';
-import 'package:bkd_flutter/view/widget/issueListWidget.dart';
+import 'package:opsifi_flutter/controller/main/issues/issues_controller.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/enums.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/strings.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/view/widget/issueListWidget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 

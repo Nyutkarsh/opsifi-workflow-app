@@ -1,4 +1,4 @@
-import 'package:bkd_flutter/controller/task_detail/task_detail_controller.dart';
+import 'package:opsifi_flutter/controller/task_detail/task_detail_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';

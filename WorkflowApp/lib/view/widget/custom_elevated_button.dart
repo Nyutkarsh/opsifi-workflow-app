@@ -1,5 +1,5 @@
-import 'package:bkd_flutter/utils/colors.dart';
-import 'package:bkd_flutter/utils/styles.dart';
+import 'package:opsifi_flutter/utils/colors.dart';
+import 'package:opsifi_flutter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 

@@ -8,12 +8,12 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:bkd_flutter/db_handler/face_embedding_db.dart';
-import 'package:bkd_flutter/model/local_db/face_embedding/face_embedding.dart';
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/service/face_detector_service.dart';
-import 'package:bkd_flutter/service/face_net_model.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/db_handler/face_embedding_db.dart';
+import 'package:opsifi_flutter/model/local_db/face_embedding/face_embedding.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/service/face_detector_service.dart';
+import 'package:opsifi_flutter/service/face_net_model.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 
 class FaceController extends GetxController {
   // ── State ────────────────────────────────────────────────────────────────────

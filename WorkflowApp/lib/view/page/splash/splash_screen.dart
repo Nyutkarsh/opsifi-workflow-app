@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 
-import 'package:bkd_flutter/model/response/login/login_model.dart';
-import 'package:bkd_flutter/routes/app_routes.dart';
-import 'package:bkd_flutter/utils/global.dart';
-import 'package:bkd_flutter/utils/images.dart';
+import 'package:opsifi_flutter/model/response/login/login_model.dart';
+import 'package:opsifi_flutter/routes/app_routes.dart';
+import 'package:opsifi_flutter/utils/global.dart';
+import 'package:opsifi_flutter/utils/images.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -324,7 +324,7 @@ class _SplashScreenState extends State<SplashScreen>
                             ],
                           ),
                           child: Image.asset(
-                            MyImages.bkdLogo,
+                            MyImages.opsifiLogo,
                             width: screenSize.width * 0.35,
                             fit: BoxFit.contain,
                           ),

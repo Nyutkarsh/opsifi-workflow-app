@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:developer';
 
-import 'package:bkd_flutter/controller/main/main_controller.dart';
-import 'package:bkd_flutter/service/endpoints.dart';
-import 'package:bkd_flutter/service/notification_service.dart';
-import 'package:bkd_flutter/utils/global.dart';
+import 'package:opsifi_flutter/controller/main/main_controller.dart';
+import 'package:opsifi_flutter/service/endpoints.dart';
+import 'package:opsifi_flutter/service/notification_service.dart';
+import 'package:opsifi_flutter/utils/global.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/io.dart';

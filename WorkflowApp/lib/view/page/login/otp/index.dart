@@ -96,7 +96,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                 1.0
                               ])),
                       child: Image.asset(
-                        MyImages.bkdLogo,
+                        MyImages.opsifiLogo,
                         width: MediaQuery.of(context).size.width * 0.35,
                       ),
                     )
